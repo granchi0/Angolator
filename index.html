@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Angolator · Calcolatrice & Lavagna</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <img src="logo.png" alt="Logo Angolator" class="brand-logo" />
+    <div>
+      <h1 class="brand-title">Angolator</h1>
+      <div class="brand-sub">Calcolatrice scientifica, Cerchio goniometrico &amp; Lavagna a quadretti</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="smallbtn" id="jumpBoardBtn" title="Scorri alla lavagna a quadretti">⬜ Vai alla Lavagna</button>
+    <button class="smallbtn primary" id="quickFullscreenBtn" title="Apri subito la lavagna a schermo intero">⛶ Lavagna Schermo Intero</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ==================== PANNELLO SINISTRO: CALCOLATRICE ==================== -->
+  <aside class="panel" aria-label="Calcolatrice">
+    <div class="card-header">
+      <div class="card-title-group">
+        <h2 class="card-title">Calcolatrice</h2>
+        <span class="badge accent" id="calcAngleBadge">DEG</span>
+      </div>
+      <div class="calc-mode-pills" role="group" aria-label="Modalità calcolatrice">
+        <button class="pill-btn active" id="modeStdBtn" type="button">Standard</button>
+        <button class="pill-btn" id="modeSciBtn" type="button">Scientifica</button>
+      </div>
+    </div>
+
+    <div class="calc">
+      <div class="calc-display-box">
+        <div class="calc-display-meta">
+          <span id="calcAnsHint" title="Ultimo risultato salvato in Ans">Ans: 0</span>
+          <span class="calc-expr" id="calcExpr"></span>
+        </div>
+        <div class="calc-display-row">
+          <button class="calc-copy-btn" id="copyDisplayBtn" type="button" title="Copia risultato">Copia</button>
+          <div id="display" class="display" aria-live="polite">0</div>
+        </div>
+      </div>
+
+      <!-- Barra Scientifica (nascosta in modalità Standard) -->
+      <div id="scientificPanel" style="display:none; flex-direction:column; gap:6px;">
+        <div class="calc-topbar">
+          <span style="font-size:11.5px; color:var(--text-muted)">Unità angoli:</span>
+          <div class="calc-mode-pills" role="group" aria-label="Unità angolare">
+            <button class="pill-btn active" id="degBtn" type="button">DEG</button>
+            <button class="pill-btn" id="radBtn" type="button">RAD</button>
+          </div>
+        </div>
+        <div id="scientificButtons" class="scientific-buttons-grid">
+          <button class="btn sci" id="btn2nd" type="button" title="Funzioni inverse">2nd</button>
+          <button class="btn sci" data-val="(" type="button">(</button>
+          <button class="btn sci" data-val=")" type="button">)</button>
+          <button class="btn sci" data-val="π" type="button">π</button>
+          <button class="btn sci" data-val="e" type="button">e</button>
+
+          <button class="btn sci" id="btnSin" data-func="sin" type="button">sin</button>
+          <button class="btn sci" id="btnCos" data-func="cos" type="button">cos</button>
+          <button class="btn sci" id="btnTan" data-func="tan" type="button">tan</button>
+          <button class="btn sci" id="btnLog" data-func="log" type="button">log</button>
+          <button class="btn sci" id="btnLn" data-func="ln" type="button">ln</button>
+
+          <button class="btn sci" id="btnSqrt" data-func="√" type="button">√</button>
+          <button class="btn sci" id="btnSq" data-action="sq" type="button">x²</button>
+          <button class="btn sci" data-op="^" type="button">xʸ</button>
+          <button class="btn sci" data-action="fact" type="button">n!</button>
+          <button class="btn sci" data-val="Ans" type="button">Ans</button>
+        </div>
+      </div>
+
+      <!-- Tastierino Principale -->
+      <div class="buttons" role="group" aria-label="Tastierino calcolatrice">
+        <button class="btn clear-btn" id="clear" type="button" title="Cancella tutto (Esc)">C</button>
+        <button class="btn fn" id="backspace" type="button" title="Cancella carattere (Backspace)">⌫</button>
+        <button class="btn fn" data-val="%" type="button" title="Percentuale">%</button>
+        <button class="btn op" data-op="÷" type="button">÷</button>
+
+        <button class="btn" data-val="7" type="button">7</button>
+        <button class="btn" data-val="8" type="button">8</button>
+        <button class="btn" data-val="9" type="button">9</button>
+        <button class="btn op" data-op="×" type="button">×</button>
+
+        <button class="btn" data-val="4" type="button">4</button>
+        <button class="btn" data-val="5" type="button">5</button>
+        <button class="btn" data-val="6" type="button">6</button>
+        <button class="btn op" data-op="−" type="button">−</button>
+
+        <button class="btn" data-val="1" type="button">1</button>
+        <button class="btn" data-val="2" type="button">2</button>
+        <button class="btn" data-val="3" type="button">3</button>
+        <button class="btn op" data-op="+" type="button">+</button>
+
+        <button class="btn fn" id="negateBtn" type="button" title="Cambia segno">±</button>
+        <button class="btn" data-val="0" type="button">0</button>
+        <button class="btn" data-val="." type="button">.</button>
+        <button class="btn accent" id="equals" type="button" title="Calcola (Invio)">=</button>
+      </div>
+
+      <!-- Cronologia -->
+      <div class="history-box">
+        <div class="history-header">
+          <span class="history-title">Cronologia</span>
+          <button class="smallbtn danger" id="clearHistory" type="button" style="padding:3px 8px;font-size:11px">Pulisci</button>
+        </div>
+        <div class="history-wrap" id="calcHistory"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== AREA PRINCIPALE DESTRA ==================== -->
+  <div class="stage">
+
+    <!-- SEZIONE 1: CERCHIO & RIGHELLO -->
+    <section class="stage-card" id="circleSection">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">Cerchio &amp; Righello</h2>
+          <span class="badge" id="activeTool">Disegna</span>
+        </div>
+        <div class="toolbar-group">
+          <button class="smallbtn" id="toggleCircleCollapse" type="button">Comprimi</button>
+        </div>
+      </div>
+
+      <div id="circleBody">
+        <div class="toolbar">
+          <div class="tool-pills" id="circleModePills" role="group" aria-label="Strumento cerchio">
+            <button class="tool-pill active" data-mode="draw" type="button">✏️ Disegna</button>
+            <button class="tool-pill" data-mode="line" type="button">📏 Linea</button>
+            <button class="tool-pill" data-mode="erase" type="button">🧹 Cancella</button>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <label for="sizeTop">Spessore</label>
+            <input type="range" id="sizeTop" min="1" max="30" value="4" style="width:88px" />
+            <span class="badge" id="sizeTopVal">4px</span>
+          </div>
+
+          <div class="toolbar-group">
+            <label for="drawColorTop">Colore</label>
+            <input type="color" id="drawColorTop" value="#60a5fa" />
+          </div>
+
+          <label class="switch-label">
+            <input type="checkbox" id="showCenterTop" checked />
+            <span>Centro</span>
+          </label>
+
+          <div class="toolbar-spacer">
+            <button class="smallbtn" id="undoTop" type="button">↶ Annulla</button>
+            <button class="smallbtn danger" id="clearCanvas" type="button">Pulisci</button>
+            <button class="smallbtn" id="exportPNG" type="button">PNG</button>
+            <button class="smallbtn" id="saveProject" type="button" title="Salva JSON">Salva</button>
+            <button class="smallbtn" id="loadProject" type="button" title="Carica JSON">Carica</button>
+            <input type="file" id="fileInput" accept=".json" style="display:none" />
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="drawCanvas" width="820" height="620" aria-label="Area di disegno circolare"></canvas>
+          <div class="overlay" id="overlay"></div>
+        </div>
+
+        <div class="stage-meta">
+          <div>Centro: <strong id="centerCoord">—</strong> · Raggio: <strong id="radiusVal">—</strong> px</div>
+          <div>Inclinazione righello: <strong id="angleLabel">0°</strong></div>
+        </div>
+
+        <!-- Controlli Righello integrati sotto il cerchio -->
+        <div class="ruler-bar">
+          <label class="switch-label"><input type="checkbox" id="showRuler" checked /><span>Mostra righello</span></label>
+          <label class="switch-label"><input type="checkbox" id="moveRuler" /><span>Sposta righello</span></label>
+          <label class="switch-label"><input type="checkbox" id="snapToRuler" /><span>Aggancia linea</span></label>
+
+          <div class="toolbar-divider"></div>
+
+          <div class="toolbar-group">
+            <label for="angle">Angolo</label>
+            <input type="range" id="angle" min="-180" max="180" value="0" style="width:110px" />
+            <input type="number" id="angleNumber" min="-180" max="180" value="0" style="width:64px" />
+            <button class="smallbtn angle-preset" data-ang="0" type="button">0°</button>
+            <button class="smallbtn angle-preset" data-ang="45" type="button">45°</button>
+            <button class="smallbtn angle-preset" data-ang="90" type="button">90°</button>
+          </div>
+
+          <div class="toolbar-group">
+            <label for="rulerLen">Lunghezza</label>
+            <input type="range" id="rulerLen" min="100" max="1200" value="1000" style="width:90px" />
+          </div>
+
+          <button class="smallbtn" id="resetRuler" type="button" style="margin-left:auto">Reimposta righello</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: LAVAGNA A QUADRETTI -->
+    <section class="stage-card board-section" id="boardSection">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">Lavagna a Quadretti</h2>
+          <span class="badge accent" id="boardZoomBadge">100%</span>
+          <span class="badge" id="boardToolBadge">Penna</span>
+        </div>
+
+        <div class="toolbar-group">
+          <select id="boardTheme" aria-label="Stile sfondo lavagna" title="Stile sfondo">
+            <option value="light-grid">Quadretti Chiari</option>
+            <option value="dark-grid">Lavagna Scura</option>
+            <option value="blueprint">Carta Millimetrata</option>
+            <option value="dots">Puntinata</option>
+            <option value="plain">Bianca (senza griglia)</option>
+          </select>
+          <button class="smallbtn" id="boardZoomOut" type="button" title="Riduci zoom">−</button>
+          <button class="smallbtn" id="boardZoomReset" type="button" title="Reimposta vista e zoom (100%)">100%</button>
+          <button class="smallbtn" id="boardZoomIn" type="button" title="Aumenta zoom">+</button>
+          <button class="smallbtn primary" id="boardFullscreenBtn" type="button" title="Schermo intero (F11 / Esc per uscire)">⛶ Schermo intero</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-pills" id="boardModePills" role="group" aria-label="Strumenti lavagna">
+          <button class="tool-pill active" data-mode="draw" type="button" title="Penna a mano libera">✏️ Penna</button>
+          <button class="tool-pill" data-mode="highlighter" type="button" title="Evidenziatore semi-trasparente">🖍️ Evidenzia</button>
+          <button class="tool-pill" data-mode="erase" type="button" title="Gomma">🧹 Gomma</button>
+          <button class="tool-pill" data-mode="line" type="button" title="Linea retta (tieni Shift per 0°/45°/90°)">📏 Linea</button>
+          <button class="tool-pill" data-mode="arrow" type="button" title="Freccia">➡️ Freccia</button>
+          <button class="tool-pill" data-mode="rect" type="button" title="Rettangolo">⬜ Rettangolo</button>
+          <button class="tool-pill" data-mode="circle" type="button" title="Cerchio / Ellisse">⭕ Cerchio</button>
+          <button class="tool-pill" data-mode="text" type="button" title="Inserisci testo">🔤 Testo</button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="toolbar-group">
+          <div class="swatches" id="boardSwatches" aria-label="Colori rapidi">
+            <button class="swatch active" data-color="#0f172a" style="background:#0f172a" type="button" title="Nero"></button>
+            <button class="swatch" data-color="#ffffff" style="background:#ffffff" type="button" title="Bianco"></button>
+            <button class="swatch" data-color="#2563eb" style="background:#2563eb" type="button" title="Blu"></button>
+            <button class="swatch" data-color="#10b981" style="background:#10b981" type="button" title="Verde"></button>
+            <button class="swatch" data-color="#ef4444" style="background:#ef4444" type="button" title="Rosso"></button>
+            <button class="swatch" data-color="#f59e0b" style="background:#f59e0b" type="button" title="Giallo/Arancio"></button>
+          </div>
+          <input type="color" id="boardColor" value="#0f172a" title="Colore personalizzato" />
+        </div>
+
+        <div class="toolbar-group">
+          <label for="boardSize">Tratto</label>
+          <input type="range" id="boardSize" min="1" max="48" value="4" style="width:84px" />
+          <span class="badge" id="boardSizeVal">4px</span>
+        </div>
+
+        <button class="smallbtn" id="spostaModeBtn" type="button" title="Attiva spostamento (oppure tieni premuto Spazio + trascina)">✋ Sposta</button>
+
+        <div class="toolbar-spacer">
+          <button class="smallbtn" id="boardUndo" type="button" title="Annulla (Ctrl+Z)">↶ Annulla</button>
+          <button class="smallbtn" id="boardRedo" type="button" title="Ripristina (Ctrl+Y)">↷ Ripristina</button>
+          <button class="smallbtn danger" id="boardClear" type="button">Pulisci</button>
+          <button class="smallbtn" id="boardExport" type="button">Esporta PNG</button>
+        </div>
+      </div>
+
+      <div class="board-container" id="boardContainer">
+        <canvas id="boardCanvas" width="1200" height="540" aria-label="Lavagna a quadretti"></canvas>
+        <canvas id="boardOverlay" width="1200" height="540" aria-hidden="true"></canvas>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<footer>Angolator · Danycs Project</footer>
+
+<script>
+/* --------------------------- UTILS / TOAST --------------------------- */
+function showToast(msg, ms = 1500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* --------------------------- CALCOLATRICE AVANZATA --------------------------- */
+(function () {
+  const display = document.getElementById('display');
+  const exprEl = document.getElementById('calcExpr');
+  const ansHint = document.getElementById('calcAnsHint');
+  const angleBadge = document.getElementById('calcAngleBadge');
+  const calcHistory = document.getElementById('calcHistory');
+  const clearHistoryBtn = document.getElementById('clearHistory');
+  const copyDisplayBtn = document.getElementById('copyDisplayBtn');
+
+  const modeStdBtn = document.getElementById('modeStdBtn');
+  const modeSciBtn = document.getElementById('modeSciBtn');
+  const scientificPanel = document.getElementById('scientificPanel');
+  const degBtn = document.getElementById('degBtn');
+  const radBtn = document.getElementById('radBtn');
+  const btn2nd = document.getElementById('btn2nd');
+
+  const btnSin = document.getElementById('btnSin');
+  const btnCos = document.getElementById('btnCos');
+  const btnTan = document.getElementById('btnTan');
+  const btnLog = document.getElementById('btnLog');
+  const btnLn = document.getElementById('btnLn');
+  const btnSqrt = document.getElementById('btnSqrt');
+  const btnSq = document.getElementById('btnSq');
+
+  const HISTORY_KEY = 'aura_calc_history_v1';
+  let current = '';
+  let lastAnswer = 0;
+  let awaitingNew = false;
+  let angleMode = 'DEG';
+  let is2nd = false;
+  let history = [];
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (Array.isArray(saved)) history = saved.slice(-40);
+  } catch (e) {}
+
+  function formatNumber(n) {
+    if (!Number.isFinite(n)) return 'Errore';
+    if (Object.is(n, -0)) n = 0;
+    const rounded = parseFloat(n.toPrecision(12));
+    if (Math.abs(rounded) >= 1e12 || (Math.abs(rounded) > 0 && Math.abs(rounded) < 1e-9)) {
+      return rounded.toExponential(6).replace(/\.?0+e/, 'e');
+    }
+    return String(rounded);
+  }
+
+  function updateDisplay(errorMsg = null) {
+    if (errorMsg) {
+      display.textContent = errorMsg;
+      display.classList.add('is-error');
+      return;
+    }
+    display.classList.remove('is-error');
+    display.textContent = current || '0';
+    display.scrollLeft = display.scrollWidth;
+  }
+
+  function saveHistory() {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-40)));
+    } catch (e) {}
+  }
+
+  function renderHistory() {
+    if (!history.length) {
+      calcHistory.innerHTML = '<div class="history-empty">Nessun calcolo recente</div>';
+      return;
+    }
+    calcHistory.innerHTML = history
+      .slice()
+      .reverse()
+      .map((h, idx) => {
+        const realIdx = history.length - 1 - idx;
+        return `<div class="history-item">
+          <div class="history-text" data-idx="${realIdx}" title="Clicca per riusare">
+            <div class="history-expression">${h.expr}</div>
+            <div class="history-result">= ${h.res}</div>
+          </div>
+          <button class="history-copy" data-copy="${h.res}" type="button">Copia</button>
+        </div>`;
+      })
+      .join('');
+  }
+
+  // Tokenizer & Recursive Descent Parser (supporta parentesi annidate e moltiplicazione implicita)
+  function evaluateExpression(raw) {
+    const toRad = (x) => (angleMode === 'DEG' ? (x * Math.PI) / 180 : x);
+    const fromRad = (x) => (angleMode === 'DEG' ? (x * 180) / Math.PI : x);
+
+    const tokens = [];
+    let i = 0;
+    const s = raw.replace(/\s+/g, '');
+
+    while (i < s.length) {
+      const ch = s[i];
+      if ((ch >= '0' && ch <= '9') || ch === '.') {
+        let num = '';
+        let dots = 0;
+        while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) {
+          if (s[i] === '.') dots++;
+          if (dots > 1) throw new Error('Numero non valido');
+          num += s[i++];
+        }
+        tokens.push({ type: 'num', val: parseFloat(num) });
+      } else if (ch === 'π') {
+        tokens.push({ type: 'num', val: Math.PI });
+        i++;
+      } else if (ch === '√') {
+        tokens.push({ type: 'func', val: 'sqrt' });
+        i++;
+      } else if (ch === '∛') {
+        tokens.push({ type: 'func', val: 'cbrt' });
+        i++;
+      } else if (/[a-zA-Z]/.test(ch)) {
+        let id = '';
+        while (i < s.length && /[a-zA-Z0-9]/.test(s[i])) id += s[i++];
+        if (id === 'e') tokens.push({ type: 'num', val: Math.E });
+        else if (id === 'pi') tokens.push({ type: 'num', val: Math.PI });
+        else if (id === 'Ans') tokens.push({ type: 'num', val: lastAnswer });
+        else tokens.push({ type: 'func', val: id });
+      } else if ('+-−×*÷/^%!()'.includes(ch)) {
+        const norm = ch === '−' ? '-' : ch === '×' ? '*' : ch === '÷' ? '/' : ch;
+        tokens.push({ type: norm === '(' || norm === ')' ? norm : 'op', val: norm });
+        i++;
+      } else {
+        throw new Error('Carattere non valido');
+      }
+    }
+
+    // Inserisci moltiplicazione implicita: es. 2π, 2(3), )(, 3sin(30), Ans(2)
+    const expanded = [];
+    for (let k = 0; k < tokens.length; k++) {
+      const cur = tokens[k];
+      const prev = expanded[expanded.length - 1];
+      if (prev) {
+        const prevIsVal = prev.type === 'num' || prev.type === ')' || (prev.type === 'op' && (prev.val === '%' || prev.val === '!'));
+        const curStartsVal = cur.type === 'num' || cur.type === '(' || cur.type === 'func';
+        if (prevIsVal && curStartsVal) {
+          expanded.push({ type: 'op', val: '*' });
+        }
+      }
+      expanded.push(cur);
+    }
+
+    // Bilanciamento automatico parentesi chiuse mancanti
+    let balance = 0;
+    for (const t of expanded) {
+      if (t.type === '(') balance++;
+      else if (t.type === ')') balance--;
+    }
+    while (balance > 0) {
+      expanded.push({ type: ')' });
+      balance--;
+    }
+
+    let pos = 0;
+    const peek = () => expanded[pos];
+    const consume = () => expanded[pos++];
+
+    function parseExpr() {
+      let left = parseTerm();
+      while (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+        const op = consume().val;
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+
+    function parseTerm() {
+      let left = parseUnary();
+      while (peek() && peek().type === 'op' && (peek().val === '*' || peek().val === '/')) {
+        const op = consume().val;
+        const right = parseUnary();
+        if (op === '/') {
+          if (right === 0) throw new Error('Divisione per zero');
+          left = left / right;
+        } else {
+          left = left * right;
+        }
+      }
+      return left;
+    }
+
+    function parseUnary() {
+      if (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+        const op = consume().val;
+        const val = parseUnary();
+        return op === '-' ? -val : val;
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      let base = parsePostfix();
+      if (peek() && peek().type === 'op' && peek().val === '^') {
+        consume();
+        const exp = parseUnary();
+        return Math.pow(base, exp);
+      }
+      return base;
+    }
+
+    function factorial(n) {
+      if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Fattoriale non valido');
+      let res = 1;
+      for (let j = 2; j <= n; j++) res *= j;
+      return res;
+    }
+
+    function parsePostfix() {
+      let val = parsePrimary();
+      while (peek() && peek().type === 'op' && (peek().val === '%' || peek().val === '!')) {
+        const op = consume().val;
+        val = op === '%' ? val / 100 : factorial(val);
+      }
+      return val;
+    }
+
+    function applyFunc(name, arg) {
+      switch (name) {
+        case 'sin': return Math.sin(toRad(arg));
+        case 'cos': return Math.cos(toRad(arg));
+        case 'tan': {
+          const r = toRad(arg);
+          if (Math.abs(Math.cos(r)) < 1e-12) throw new Error('Indefinito');
+          return Math.tan(r);
+        }
+        case 'asin': {
+          if (arg < -1 || arg > 1) throw new Error('Dominio [-1, 1]');
+          return fromRad(Math.asin(arg));
+        }
+        case 'acos': {
+          if (arg < -1 || arg > 1) throw new Error('Dominio [-1, 1]');
+          return fromRad(Math.acos(arg));
+        }
+        case 'atan': return fromRad(Math.atan(arg));
+        case 'sqrt': {
+          if (arg < 0) throw new Error('Radice negativa');
+          return Math.sqrt(arg);
+        }
+        case 'cbrt': return Math.cbrt(arg);
+        case 'log': {
+          if (arg <= 0) throw new Error('Logaritmo ≤ 0');
+          return Math.log10(arg);
+        }
+        case 'ln': {
+          if (arg <= 0) throw new Error('Logaritmo ≤ 0');
+          return Math.log(arg);
+        }
+        case 'exp10': return Math.pow(10, arg);
+        case 'exp': return Math.exp(arg);
+        default: throw new Error('Funzione sconosciuta');
+      }
+    }
+
+    function parsePrimary() {
+      const t = peek();
+      if (!t) throw new Error('Espressione incompleta');
+      if (t.type === 'num') {
+        consume();
+        return t.val;
+      }
+      if (t.type === '(') {
+        consume();
+        const val = parseExpr();
+        if (!peek() || peek().type !== ')') throw new Error('Parentesi mancante');
+        consume();
+        return val;
+      }
+      if (t.type === 'func') {
+        const fn = consume().val;
+        let arg;
+        if (peek() && peek().type === '(') {
+          consume();
+          arg = parseExpr();
+          if (!peek() || peek().type !== ')') throw new Error('Parentesi mancante');
+          consume();
+        } else {
+          arg = parseUnary();
+        }
+        return applyFunc(fn, arg);
+      }
+      throw new Error('Sintassi non valida');
+    }
+
+    const result = parseExpr();
+    if (pos < expanded.length) throw new Error('Sintassi non valida');
+    if (!Number.isFinite(result)) throw new Error('Risultato non valido');
+    return result;
+  }
+
+  function appendValue(v) {
+    if (awaitingNew) {
+      current = '';
+      awaitingNew = false;
+    }
+    current += v;
+    updateDisplay();
+  }
+
+  function appendOp(op) {
+    if (awaitingNew) awaitingNew = false;
+    if (!current && op === '−') {
+      current = '−';
+      updateDisplay();
+      return;
+    }
+    if (!current) current = '0';
+    const lastCh = current[current.length - 1];
+    if ('+−×÷^'.includes(lastCh)) {
+      current = current.slice(0, -1) + op;
+    } else {
+      current += op;
+    }
+    updateDisplay();
+  }
+
+  function appendFunc(f) {
+    if (awaitingNew) {
+      current = '';
+      awaitingNew = false;
+    }
+    if (f === '√' || f === '∛') current += f + '(';
+    else current += f + '(';
+    updateDisplay();
+  }
+
+  function calculate() {
+    if (!current) return;
+    try {
+      const val = evaluateExpression(current);
+      const formatted = formatNumber(val);
+      exprEl.textContent = current + ' =';
+      history.push({ expr: current, res: formatted });
+      saveHistory();
+      renderHistory();
+      lastAnswer = val;
+      ansHint.textContent = 'Ans: ' + formatted;
+      current = formatted;
+      awaitingNew = true;
+      updateDisplay();
+    } catch (err) {
+      updateDisplay(err.message || 'Errore');
+      awaitingNew = true;
+    }
+  }
+
+  // Eventi bottoni
+  document.querySelectorAll('.calc .btn').forEach((b) => {
+    b.addEventListener('click', function () {
+      const v = this.dataset.val;
+      const op = this.dataset.op;
+      const f = this.dataset.func;
+      const action = this.dataset.action;
+
+      if (v !== undefined) appendValue(v);
+      else if (op !== undefined) appendOp(op);
+      else if (f !== undefined) appendFunc(f);
+      else if (action === 'sq') {
+        if (!current) return;
+        current = `(${current})^2`;
+        awaitingNew = false;
+        updateDisplay();
+      } else if (action === 'cube') {
+        if (!current) return;
+        current = `(${current})^3`;
+        awaitingNew = false;
+        updateDisplay();
+      } else if (action === 'fact') {
+        if (!current) return;
+        current += '!';
+        awaitingNew = false;
+        updateDisplay();
+      }
+    });
+  });
+
+  document.getElementById('clear').addEventListener('click', () => {
+    current = '';
+    exprEl.textContent = '';
+    awaitingNew = false;
+    updateDisplay();
+  });
+
+  document.getElementById('backspace').addEventListener('click', () => {
+    if (awaitingNew) {
+      current = '';
+      awaitingNew = false;
+    } else {
+      current = current.slice(0, -1);
+    }
+    updateDisplay();
+  });
+
+  document.getElementById('negateBtn').addEventListener('click', () => {
+    if (!current || current === '0') return;
+    if (current.startsWith('−')) current = current.slice(1);
+    else if (current.startsWith('-')) current = current.slice(1);
+    else current = '−' + current;
+    awaitingNew = false;
+    updateDisplay();
+  });
+
+  document.getElementById('equals').addEventListener('click', calculate);
+
+  copyDisplayBtn.addEventListener('click', () => {
+    const text = display.textContent;
+    if (!text) return;
+    navigator.clipboard?.writeText(text);
+    showToast('Copiato: ' + text);
+  });
+
+  clearHistoryBtn.addEventListener('click', () => {
+    history = [];
+    saveHistory();
+    renderHistory();
+    showToast('Cronologia cancellata');
+  });
+
+  calcHistory.addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+      navigator.clipboard?.writeText(copyBtn.dataset.copy);
+      showToast('Risultato copiato');
+      return;
+    }
+    const item = e.target.closest('[data-idx]');
+    if (item) {
+      const entry = history[Number(item.dataset.idx)];
+      if (entry) {
+        current = entry.res;
+        exprEl.textContent = entry.expr + ' =';
+        awaitingNew = false;
+        updateDisplay();
+      }
+    }
+  });
+
+  // Toggle Standard / Scientifica
+  function setScientific(on) {
+    scientificPanel.style.display = on ? 'flex' : 'none';
+    modeSciBtn.classList.toggle('active', on);
+    modeStdBtn.classList.toggle('active', !on);
+  }
+  modeStdBtn.addEventListener('click', () => setScientific(false));
+  modeSciBtn.addEventListener('click', () => setScientific(true));
+
+  // Toggle DEG / RAD
+  function setAngleMode(mode) {
+    angleMode = mode;
+    angleBadge.textContent = mode;
+    degBtn.classList.toggle('active', mode === 'DEG');
+    radBtn.classList.toggle('active', mode === 'RAD');
+  }
+  degBtn.addEventListener('click', () => setAngleMode('DEG'));
+  radBtn.addEventListener('click', () => setAngleMode('RAD'));
+
+  // Toggle 2nd functions
+  btn2nd.addEventListener('click', () => {
+    is2nd = !is2nd;
+    btn2nd.classList.toggle('active-2nd', is2nd);
+    if (is2nd) {
+      btnSin.textContent = 'asin'; btnSin.dataset.func = 'asin';
+      btnCos.textContent = 'acos'; btnCos.dataset.func = 'acos';
+      btnTan.textContent = 'atan'; btnTan.dataset.func = 'atan';
+      btnLog.textContent = '10ˣ';  btnLog.dataset.func = 'exp10';
+      btnLn.textContent = 'eˣ';    btnLn.dataset.func = 'exp';
+      btnSqrt.textContent = '∛';   btnSqrt.dataset.func = '∛';
+      btnSq.textContent = 'x³';    btnSq.dataset.action = 'cube';
+    } else {
+      btnSin.textContent = 'sin'; btnSin.dataset.func = 'sin';
+      btnCos.textContent = 'cos'; btnCos.dataset.func = 'cos';
+      btnTan.textContent = 'tan'; btnTan.dataset.func = 'tan';
+      btnLog.textContent = 'log'; btnLog.dataset.func = 'log';
+      btnLn.textContent = 'ln';   btnLn.dataset.func = 'ln';
+      btnSqrt.textContent = '√';  btnSqrt.dataset.func = '√';
+      btnSq.textContent = 'x²';   btnSq.dataset.action = 'sq';
+    }
+  });
+
+  // Supporto tastiera per la calcolatrice
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (document.getElementById('boardSection').classList.contains('is-fullscreen') || document.fullscreenElement) return;
+
+    if (/^[0-9.]$/.test(e.key)) {
+      appendValue(e.key);
+    } else if (e.key === '+') {
+      appendOp('+');
+    } else if (e.key === '-') {
+      appendOp('−');
+    } else if (e.key === '*') {
+      appendOp('×');
+    } else if (e.key === '/') {
+      e.preventDefault();
+      appendOp('÷');
+    } else if (e.key === '^') {
+      appendOp('^');
+    } else if (e.key === '%' || e.key === '(' || e.key === ')') {
+      appendValue(e.key);
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      calculate();
+    } else if (e.key === 'Backspace') {
+      document.getElementById('backspace').click();
+    } else if (e.key === 'Escape') {
+      document.getElementById('clear').click();
+    }
+  });
+
+  renderHistory();
+  updateDisplay();
+})();
+
+/* --------------------------- CERCHIO & RIGHELLO --------------------------- */
+(function () {
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  const overlay = document.getElementById('overlay');
+  const showRuler = document.getElementById('showRuler');
+  const moveRuler = document.getElementById('moveRuler');
+  const angleIn = document.getElementById('angle');
+  const angleNumber = document.getElementById('angleNumber');
+  const angleLabel = document.getElementById('angleLabel');
+  const rulerLen = document.getElementById('rulerLen');
+  const snapToRuler = document.getElementById('snapToRuler');
+  const sizeTop = document.getElementById('sizeTop');
+  const sizeTopVal = document.getElementById('sizeTopVal');
+  const drawColorTop = document.getElementById('drawColorTop');
+  const showCenterTop = document.getElementById('showCenterTop');
+  const undoTop = document.getElementById('undoTop');
+  const activeToolLabel = document.getElementById('activeTool');
+  const clearCanvasBtn = document.getElementById('clearCanvas');
+  const exportPNG = document.getElementById('exportPNG');
+  const resetRulerBtn = document.getElementById('resetRuler');
+  const saveProjectBtn = document.getElementById('saveProject');
+  const loadProjectBtn = document.getElementById('loadProject');
+  const fileInput = document.getElementById('fileInput');
+  const circleModePills = document.getElementById('circleModePills');
+  const toggleCollapseBtn = document.getElementById('toggleCircleCollapse');
+  const circleBody = document.getElementById('circleBody');
+
+  let currentMode = 'draw';
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2, radius = Math.min(W, H) * 0.42;
+  document.getElementById('radiusVal').textContent = Math.round(radius);
+  document.getElementById('centerCoord').textContent = Math.round(cx) + ', ' + Math.round(cy);
+
+  const buffer = document.createElement('canvas');
+  buffer.width = W;
+  buffer.height = H;
+  const btx = buffer.getContext('2d');
+
+  const actions = [];
+  let drawing = false, last = null, currentStroke = null;
+  let lineStart = null, lineStartOnRuler = false, lineStartSnapActive = false;
+  let rulerOffsetX = 0, rulerOffsetY = 0, rulerMoving = false;
+
+  toggleCollapseBtn.addEventListener('click', () => {
+    const collapsed = circleBody.classList.toggle('collapsed-body');
+    toggleCollapseBtn.textContent = collapsed ? 'Espandi' : 'Comprimi';
+  });
+
+  circleModePills.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    currentMode = btn.dataset.mode;
+    circleModePills.querySelectorAll('.tool-pill').forEach((p) => p.classList.toggle('active', p === btn));
+    activeToolLabel.textContent = currentMode === 'draw' ? 'Disegna' : currentMode === 'erase' ? 'Cancella' : 'Linea';
+    lineStart = null;
+    drawBackground();
+  });
+
+  sizeTop.addEventListener('input', () => {
+    sizeTopVal.textContent = sizeTop.value + 'px';
+  });
+
+  showCenterTop.addEventListener('change', drawBackground);
+
+  function drawBackground() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,0.015)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(buffer, 0, 0);
+    ctx.restore();
+
+    if (showCenterTop.checked) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(110,231,183,0.9)';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function projectToRuler(x, y) {
+    const ang = (Number(angleIn.value) * Math.PI) / 180;
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    const rcx = cx + rulerOffsetX, rcy = cy + rulerOffsetY;
+    const vx = x - rcx, vy = y - rcy;
+    const t = vx * ux + vy * uy;
+    return { x: rcx + t * ux, y: rcy + t * uy, t };
+  }
+
+  function distToRuler(x, y) {
+    const p = projectToRuler(x, y);
+    return Math.hypot(x - p.x, y - p.y);
+  }
+
+  function renderOverlay() {
+    overlay.innerHTML = '';
+    if (!showRuler.checked) {
+      overlay.style.pointerEvents = 'none';
+      return;
+    }
+
+    const angDeg = Number(angleIn.value);
+    angleLabel.textContent = Math.round(angDeg) + '°';
+    const len = Number(rulerLen.value);
+    const rad = (angDeg * Math.PI) / 180;
+    const dx = Math.cos(rad), dy = Math.sin(rad);
+    const rcx = cx + rulerOffsetX, rcy = cy + rulerOffsetY;
+    const x1 = rcx - (dx * len) / 2, y1 = rcy - (dy * len) / 2;
+    const x2 = rcx + (dx * len) / 2, y2 = rcy + (dy * len) / 2;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.style.display = 'block';
+    svg.style.pointerEvents = moveRuler.checked ? 'auto' : 'none';
+    svg.style.userSelect = 'none';
+
+    const line = document.createElementNS(svgNS, 'line');
+    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+    line.setAttribute('stroke', 'rgba(110,231,183,0.85)');
+    line.setAttribute('stroke-width', 6);
+    line.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(line);
+
+    const ticks = 21;
+    for (let i = 0; i < ticks; i++) {
+      const t = (i / (ticks - 1) - 0.5) * len;
+      const tx = rcx + dx * t, ty = rcy + dy * t;
+      const perpx = -dy, perpy = dx;
+      const tick = document.createElementNS(svgNS, 'line');
+      const s = i % 5 === 0 ? 10 : 5;
+      tick.setAttribute('x1', tx - perpx * s); tick.setAttribute('y1', ty - perpy * s);
+      tick.setAttribute('x2', tx + perpx * s); tick.setAttribute('y2', ty + perpy * s);
+      tick.setAttribute('stroke', 'rgba(255,255,255,0.5)');
+      tick.setAttribute('stroke-width', 1.2);
+      svg.appendChild(tick);
+    }
+    overlay.appendChild(svg);
+
+    if (moveRuler.checked) {
+      line.style.cursor = 'grab';
+      line.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        line.style.cursor = 'grabbing';
+        rulerMoving = true;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const startClientX = ev.clientX, startClientY = ev.clientY;
+        const startOffsetX = rulerOffsetX, startOffsetY = rulerOffsetY;
+
+        const onMove = (me) => {
+          rulerOffsetX = startOffsetX + (me.clientX - startClientX) * scaleX;
+          rulerOffsetY = startOffsetY + (me.clientY - startClientY) * scaleY;
+          renderOverlay();
+          drawBackground();
+        };
+        const onUp = () => {
+          rulerMoving = false;
+          line.style.cursor = 'grab';
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    }
+  }
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) * canvas.width) / rect.width,
+      y: ((clientY - rect.top) * canvas.height) / rect.height
+    };
+  }
+
+  function insideCircle(x, y) {
+    return (x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2 + 0.0001;
+  }
+
+  function pointerDown(e) {
+    if (rulerMoving) return;
+    e.preventDefault();
+    const p = getPos(e);
+    const p2 = snapToRuler.checked ? projectToRuler(p.x, p.y) : p;
+    if (!insideCircle(p2.x, p2.y)) return;
+
+    if (currentMode === 'line') {
+      if (!lineStart) {
+        lineStart = p2;
+        lineStartSnapActive = snapToRuler.checked;
+        lineStartOnRuler = lineStartSnapActive && distToRuler(lineStart.x, lineStart.y) < 14;
+        drawBackground();
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(lineStart.x, lineStart.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = drawColorTop.value;
+        ctx.fill();
+        ctx.restore();
+      } else {
+        actions.push({ type: 'line', start: lineStart, end: p2, color: drawColorTop.value, w: Number(sizeTop.value) });
+        rebuildBufferFromActions();
+        saveToLocal();
+        showToast('Linea aggiunta');
+        lineStart = null;
+        lineStartOnRuler = false;
+        lineStartSnapActive = false;
+      }
+    } else {
+      drawing = true;
+      last = p2;
+      currentStroke = {
+        type: currentMode === 'erase' ? 'erase' : 'stroke',
+        points: [{ x: last.x, y: last.y }],
+        color: drawColorTop.value,
+        w: Number(sizeTop.value)
+      };
+    }
+  }
+
+  function pointerMove(e) {
+    if (currentMode === 'line' || !drawing || rulerMoving) return;
+    const p = getPos(e);
+    let cur = snapToRuler.checked ? projectToRuler(p.x, p.y) : p;
+    if (!insideCircle(cur.x, cur.y)) {
+      const vx = cur.x - cx, vy = cur.y - cy, len = Math.hypot(vx, vy);
+      if (len === 0) return;
+      cur = { x: cx + (vx / len) * radius * 0.999, y: cy + (vy / len) * radius * 0.999 };
+    }
+    btx.lineCap = 'round';
+    btx.lineJoin = 'round';
+    const w = Number(sizeTop.value);
+    if (currentMode === 'erase') {
+      btx.globalCompositeOperation = 'destination-out';
+      btx.strokeStyle = 'rgba(0,0,0,1)';
+      btx.lineWidth = w * 2;
+    } else {
+      btx.globalCompositeOperation = 'source-over';
+      btx.strokeStyle = drawColorTop.value;
+      btx.lineWidth = w;
+    }
+    btx.beginPath();
+    btx.moveTo(last.x, last.y);
+    btx.lineTo(cur.x, cur.y);
+    btx.stroke();
+    currentStroke?.points.push({ x: cur.x, y: cur.y });
+    last = cur;
+    drawBackground();
+  }
+
+  function pointerUp() {
+    if (drawing && currentStroke) {
+      actions.push(currentStroke);
+      currentStroke = null;
+      rebuildBufferFromActions();
+      saveToLocal();
+    }
+    drawing = false;
+    last = null;
+  }
+
+  canvas.addEventListener('mousedown', pointerDown);
+  canvas.addEventListener('mousemove', (e) => {
+    if (currentMode === 'line' && lineStart) {
+      drawBackground();
+      const p = getPos(e);
+      const shouldProject = snapToRuler.checked || moveRuler.checked || (lineStartSnapActive && lineStartOnRuler);
+      const p2 = shouldProject ? projectToRuler(p.x, p.y) : p;
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = drawColorTop.value;
+      ctx.lineWidth = Number(sizeTop.value);
+      ctx.beginPath();
+      ctx.moveTo(lineStart.x, lineStart.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      pointerMove(e);
+    }
+  });
+  window.addEventListener('mouseup', pointerUp);
+  canvas.addEventListener('touchstart', pointerDown, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { if (currentMode !== 'line') pointerMove(e); }, { passive: false });
+  canvas.addEventListener('touchend', pointerUp);
+
+  function rebuildBufferFromActions() {
+    btx.clearRect(0, 0, W, H);
+    btx.globalCompositeOperation = 'source-over';
+    for (const a of actions) {
+      if (a.type === 'erase' && a.points?.length) {
+        btx.globalCompositeOperation = 'destination-out';
+        btx.lineWidth = a.w * 2;
+        btx.lineCap = 'round';
+        btx.beginPath();
+        btx.moveTo(a.points[0].x, a.points[0].y);
+        for (let i = 1; i < a.points.length; i++) btx.lineTo(a.points[i].x, a.points[i].y);
+        btx.stroke();
+        btx.globalCompositeOperation = 'source-over';
+      } else if (a.type === 'line') {
+        btx.beginPath();
+        btx.strokeStyle = a.color;
+        btx.lineWidth = a.w;
+        btx.lineCap = 'round';
+        btx.moveTo(a.start.x, a.start.y);
+        btx.lineTo(a.end.x, a.end.y);
+        btx.stroke();
+      } else if (a.type === 'stroke' && a.points?.length) {
+        btx.beginPath();
+        btx.strokeStyle = a.color;
+        btx.lineWidth = a.w;
+        btx.lineCap = 'round';
+        btx.moveTo(a.points[0].x, a.points[0].y);
+        for (let i = 1; i < a.points.length; i++) btx.lineTo(a.points[i].x, a.points[i].y);
+        btx.stroke();
+      }
+    }
+    btx.globalCompositeOperation = 'source-over';
+    drawBackground();
+  }
+
+  undoTop.addEventListener('click', () => {
+    if (!actions.length) return;
+    actions.pop();
+    rebuildBufferFromActions();
+    saveToLocal();
+    showToast('Azione annullata');
+  });
+
+  clearCanvasBtn.addEventListener('click', () => {
+    actions.length = 0;
+    btx.clearRect(0, 0, W, H);
+    drawBackground();
+    saveToLocal();
+    showToast('Cerchio pulito');
+  });
+
+  exportPNG.addEventListener('click', () => {
+    const out = document.createElement('canvas');
+    out.width = W;
+    out.height = H;
+    const otx = out.getContext('2d');
+    otx.beginPath();
+    otx.arc(cx, cy, radius, 0, Math.PI * 2);
+    otx.lineWidth = 2;
+    otx.strokeStyle = 'rgba(255,255,255,0.2)';
+    otx.stroke();
+    otx.save();
+    otx.beginPath();
+    otx.arc(cx, cy, radius, 0, Math.PI * 2);
+    otx.clip();
+    otx.drawImage(buffer, 0, 0);
+    otx.restore();
+    const a = document.createElement('a');
+    a.href = out.toDataURL('image/png');
+    a.download = 'cerchio_aura.png';
+    a.click();
+    showToast('PNG esportato');
+  });
+
+  saveProjectBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(actions)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'progetto_cerchio.json';
+    a.click();
+    showToast('Progetto salvato');
+  });
+
+  loadProjectBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        actions.length = 0;
+        actions.push(...data);
+        rebuildBufferFromActions();
+        saveToLocal();
+        showToast('Progetto caricato');
+      } catch (err) {
+        showToast('File non valido');
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  snapToRuler.addEventListener('change', () => { if (snapToRuler.checked) moveRuler.checked = false; renderOverlay(); });
+  moveRuler.addEventListener('change', () => { if (moveRuler.checked) snapToRuler.checked = false; renderOverlay(); });
+  showRuler.addEventListener('change', renderOverlay);
+  rulerLen.addEventListener('input', renderOverlay);
+
+  function setAngle(v) {
+    v = Math.max(-180, Math.min(180, Number(v) || 0));
+    angleIn.value = v;
+    angleNumber.value = v;
+    angleLabel.textContent = Math.round(v) + '°';
+    renderOverlay();
+  }
+  angleIn.addEventListener('input', () => setAngle(angleIn.value));
+  angleNumber.addEventListener('input', () => setAngle(angleNumber.value));
+  document.querySelectorAll('.angle-preset').forEach((btn) => {
+    btn.addEventListener('click', () => setAngle(btn.dataset.ang));
+  });
+
+  resetRulerBtn.addEventListener('click', () => {
+    moveRuler.checked = false;
+    snapToRuler.checked = false;
+    rulerOffsetX = 0;
+    rulerOffsetY = 0;
+    setAngle(0);
+    drawBackground();
+    showToast('Righello reimpostato');
+  });
+
+  const STORAGE_KEY = 'canvas_calc_actions_v2';
+  function saveToLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(actions)); } catch (e) {} }
+  function loadFromLocal() {
+    try {
+      const s = localStorage.getItem(STORAGE_KEY);
+      if (s) {
+        const data = JSON.parse(s);
+        actions.push(...data);
+        rebuildBufferFromActions();
+      }
+    } catch (e) {}
+  }
+  loadFromLocal();
+  renderOverlay();
+  drawBackground();
+})();
+
+/* --------------------------- LAVAGNA A QUADRETTI PRO --------------------------- */
+(function () {
+  const boardSection = document.getElementById('boardSection');
+  const boardContainer = document.getElementById('boardContainer');
+  const board = document.getElementById('boardCanvas');
+  const overlay = document.getElementById('boardOverlay');
+  const bctx = board.getContext('2d');
+  const octx = overlay.getContext('2d');
+
+  const modePills = document.getElementById('boardModePills');
+  const toolBadge = document.getElementById('boardToolBadge');
+  const zoomBadge = document.getElementById('boardZoomBadge');
+  const themeSel = document.getElementById('boardTheme');
+  const sizeInput = document.getElementById('boardSize');
+  const sizeVal = document.getElementById('boardSizeVal');
+  const colorInput = document.getElementById('boardColor');
+  const swatches = document.getElementById('boardSwatches');
+  const spostaBtn = document.getElementById('spostaModeBtn');
+
+  const undoBtn = document.getElementById('boardUndo');
+  const redoBtn = document.getElementById('boardRedo');
+  const clearBtn = document.getElementById('boardClear');
+  const exportBtn = document.getElementById('boardExport');
+  const zoomInBtn = document.getElementById('boardZoomIn');
+  const zoomOutBtn = document.getElementById('boardZoomOut');
+  const zoomResetBtn = document.getElementById('boardZoomReset');
+  const fullscreenBtn = document.getElementById('boardFullscreenBtn');
+  const quickFullscreenBtn = document.getElementById('quickFullscreenBtn');
+  const jumpBoardBtn = document.getElementById('jumpBoardBtn');
+
+  const BOARD_KEY = 'aura_board_actions_v1';
+  const GRID_SIZE = 24;
+
+  let mode = 'draw';
+  let actions = [];
+  let redoStack = [];
+  let drawing = false;
+  let panning = false;
+  let spaceHeld = false;
+  let spostaActive = false;
+  let panStart = null;
+  let startPt = null;
+  let currentStroke = null;
+  let cssW = 800, cssH = 540, dpr = window.devicePixelRatio || 1;
+  let panX = 0, panY = 0, zoom = 1;
+
+  const layer = document.createElement('canvas');
+  const lctx = layer.getContext('2d');
+
+  const MODE_NAMES = {
+    draw: 'Penna',
+    highlighter: 'Evidenziatore',
+    erase: 'Gomma',
+    line: 'Linea',
+    arrow: 'Freccia',
+    rect: 'Rettangolo',
+    circle: 'Cerchio',
+    text: 'Testo'
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(BOARD_KEY) || '[]');
+    if (Array.isArray(saved)) actions = saved;
+  } catch (e) {}
+
+  function saveBoard() {
+    try { localStorage.setItem(BOARD_KEY, JSON.stringify(actions)); } catch (e) {}
+  }
+
+  function isFullscreen() {
+    return document.fullscreenElement === boardSection || boardSection.classList.contains('is-fullscreen');
+  }
+
+  function updateFullscreenUI() {
+    const fs = isFullscreen();
+    fullscreenBtn.textContent = fs ? '✕ Esci schermo intero' : '⛶ Schermo intero';
+    setTimeout(fitBoard, 40);
+  }
+
+  async function toggleFullscreen() {
+    if (!isFullscreen()) {
+      boardSection.classList.add('is-fullscreen');
+      try {
+        if (boardSection.requestFullscreen) await boardSection.requestFullscreen();
+      } catch (e) {
+        // CSS .is-fullscreen fallback rimane attivo
+      }
+      updateFullscreenUI();
+    } else {
+      boardSection.classList.remove('is-fullscreen');
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+      } catch (e) {}
+      updateFullscreenUI();
+    }
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  quickFullscreenBtn.addEventListener('click', () => {
+    if (!isFullscreen()) toggleFullscreen();
+  });
+  jumpBoardBtn.addEventListener('click', () => {
+    boardSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) boardSection.classList.remove('is-fullscreen');
+    updateFullscreenUI();
+  });
+
+  function fitBoard() {
+    const rect = boardContainer.getBoundingClientRect();
+    const pad = isFullscreen() ? 12 : 20;
+    cssW = Math.max(320, Math.round(rect.width - pad));
+    cssH = isFullscreen() ? Math.max(300, Math.round(rect.height - pad)) : 540;
+    dpr = window.devicePixelRatio || 1;
+
+    board.style.width = cssW + 'px';
+    board.style.height = cssH + 'px';
+    overlay.style.width = cssW + 'px';
+    overlay.style.height = cssH + 'px';
+
+    board.width = Math.round(cssW * dpr);
+    board.height = Math.round(cssH * dpr);
+    overlay.width = Math.round(cssW * dpr);
+    overlay.height = Math.round(cssH * dpr);
+    layer.width = board.width;
+    layer.height = board.height;
+
+    rebuildLayer();
+    redraw();
+  }
+  window.addEventListener('resize', fitBoard);
+
+  function drawGrid(ctxTarget) {
+    const theme = themeSel.value;
+    let bg = '#ffffff', minor = 'rgba(148,163,184,0.32)', major = 'rgba(100,116,139,0.45)';
+    if (theme === 'dark-grid') {
+      bg = '#0f172a';
+      minor = 'rgba(255,255,255,0.06)';
+      major = 'rgba(110,231,183,0.14)';
+    } else if (theme === 'blueprint') {
+      bg = '#0c2340';
+      minor = 'rgba(96,165,250,0.14)';
+      major = 'rgba(96,165,250,0.34)';
+    } else if (theme === 'dots') {
+      bg = '#ffffff';
+      minor = 'rgba(100,116,139,0.45)';
+    }
+
+    ctxTarget.save();
+    ctxTarget.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxTarget.fillStyle = bg;
+    ctxTarget.fillRect(0, 0, cssW, cssH);
+
+    if (theme === 'plain') {
+      ctxTarget.restore();
+      return;
+    }
+
+    const step = GRID_SIZE * zoom;
+    const startX = ((-panX * zoom) % step + step) % step;
+    const startY = ((-panY * zoom) % step + step) % step;
+
+    if (theme === 'dots') {
+      ctxTarget.fillStyle = minor;
+      const r = Math.max(1, 1.3 * Math.min(zoom, 1.5));
+      for (let x = startX; x <= cssW; x += step) {
+        for (let y = startY; y <= cssH; y += step) {
+          ctxTarget.beginPath();
+          ctxTarget.arc(x, y, r, 0, Math.PI * 2);
+          ctxTarget.fill();
+        }
+      }
+      ctxTarget.restore();
+      return;
+    }
+
+    // Linee griglia
+    ctxTarget.lineWidth = 1;
+    ctxTarget.strokeStyle = minor;
+    ctxTarget.beginPath();
+    for (let x = startX; x <= cssW; x += step) {
+      ctxTarget.moveTo(Math.round(x) + 0.5, 0);
+      ctxTarget.lineTo(Math.round(x) + 0.5, cssH);
+    }
+    for (let y = startY; y <= cssH; y += step) {
+      ctxTarget.moveTo(0, Math.round(y) + 0.5);
+      ctxTarget.lineTo(cssW, Math.round(y) + 0.5);
+    }
+    ctxTarget.stroke();
+
+    // Linee principali ogni 5 quadretti
+    const majorStep = step * 5;
+    const mStartX = ((-panX * zoom) % majorStep + majorStep) % majorStep;
+    const mStartY = ((-panY * zoom) % majorStep + majorStep) % majorStep;
+    ctxTarget.strokeStyle = major;
+    ctxTarget.beginPath();
+    for (let x = mStartX; x <= cssW; x += majorStep) {
+      ctxTarget.moveTo(Math.round(x) + 0.5, 0);
+      ctxTarget.lineTo(Math.round(x) + 0.5, cssH);
+    }
+    for (let y = mStartY; y <= cssH; y += majorStep) {
+      ctxTarget.moveTo(0, Math.round(y) + 0.5);
+      ctxTarget.lineTo(cssW, Math.round(y) + 0.5);
+    }
+    ctxTarget.stroke();
+    ctxTarget.restore();
+  }
+
+  function drawAction(c, a) {
+    c.save();
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+
+    if (a.type === 'stroke' || a.type === 'highlighter') {
+      if (!a.points?.length) { c.restore(); return; }
+      c.globalAlpha = a.type === 'highlighter' ? 0.32 : 1;
+      c.strokeStyle = a.color;
+      c.lineWidth = a.type === 'highlighter' ? a.w * 3 : a.w;
+      c.beginPath();
+      c.moveTo(a.points[0].x, a.points[0].y);
+      for (let i = 1; i < a.points.length; i++) c.lineTo(a.points[i].x, a.points[i].y);
+      c.stroke();
+    } else if (a.type === 'erase') {
+      if (!a.points?.length) { c.restore(); return; }
+      c.globalCompositeOperation = 'destination-out';
+      c.lineWidth = a.w * 2.5;
+      c.beginPath();
+      c.moveTo(a.points[0].x, a.points[0].y);
+      for (let i = 1; i < a.points.length; i++) c.lineTo(a.points[i].x, a.points[i].y);
+      c.stroke();
+    } else if (a.type === 'line') {
+      c.strokeStyle = a.color;
+      c.lineWidth = a.w;
+      c.beginPath();
+      c.moveTo(a.start.x, a.start.y);
+      c.lineTo(a.end.x, a.end.y);
+      c.stroke();
+    } else if (a.type === 'arrow') {
+      c.strokeStyle = a.color;
+      c.fillStyle = a.color;
+      c.lineWidth = a.w;
+      const dx = a.end.x - a.start.x, dy = a.end.y - a.start.y;
+      const ang = Math.atan2(dy, dx);
+      const head = Math.max(10, a.w * 3.2);
+      c.beginPath();
+      c.moveTo(a.start.x, a.start.y);
+      c.lineTo(a.end.x, a.end.y);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(a.end.x, a.end.y);
+      c.lineTo(a.end.x - head * Math.cos(ang - Math.PI / 6), a.end.y - head * Math.sin(ang - Math.PI / 6));
+      c.lineTo(a.end.x - head * Math.cos(ang + Math.PI / 6), a.end.y - head * Math.sin(ang + Math.PI / 6));
+      c.closePath();
+      c.fill();
+    } else if (a.type === 'rect') {
+      c.strokeStyle = a.color;
+      c.lineWidth = a.w;
+      c.strokeRect(a.start.x, a.start.y, a.end.x - a.start.x, a.end.y - a.start.y);
+    } else if (a.type === 'circle') {
+      c.strokeStyle = a.color;
+      c.lineWidth = a.w;
+      const rx = Math.abs(a.end.x - a.start.x) / 2;
+      const ry = Math.abs(a.end.y - a.start.y) / 2;
+      const cx0 = (a.start.x + a.end.x) / 2;
+      const cy0 = (a.start.y + a.end.y) / 2;
+      c.beginPath();
+      c.ellipse(cx0, cy0, rx, ry, 0, 0, Math.PI * 2);
+      c.stroke();
+    } else if (a.type === 'text') {
+      c.fillStyle = a.color;
+      c.font = `600 ${Math.max(14, a.w * 3.5)}px Inter, system-ui, sans-serif`;
+      c.textBaseline = 'top';
+      c.fillText(a.text, a.pos.x, a.pos.y);
+    }
+
+    c.restore();
+  }
+
+  function rebuildLayer() {
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, layer.width, layer.height);
+    lctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -panX * zoom * dpr, -panY * zoom * dpr);
+    for (const a of actions) drawAction(lctx, a);
+    undoBtn.disabled = actions.length === 0;
+    redoBtn.disabled = redoStack.length === 0;
+  }
+
+  function redraw() {
+    drawGrid(bctx);
+    bctx.save();
+    bctx.setTransform(1, 0, 0, 1, 0, 0);
+    bctx.drawImage(layer, 0, 0);
+    bctx.restore();
+  }
+
+  function toWorld(e) {
+    const r = board.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) / zoom + panX,
+      y: (e.clientY - r.top) / zoom + panY
+    };
+  }
+
+  function clearOverlay() {
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+  }
+
+  function spawnTextInput(e, worldPt) {
+    const old = boardContainer.querySelector('.board-text-input');
+    if (old) {
+      old.blur();
+      return;
+    }
+
+    const r = boardContainer.getBoundingClientRect();
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'board-text-input';
+    input.placeholder = 'Scrivi e premi Invio...';
+    const left = Math.min(Math.max(10, e.clientX - r.left), Math.max(10, r.width - 180));
+    const top = Math.min(Math.max(10, e.clientY - r.top - 16), Math.max(10, r.height - 42));
+    input.style.left = left + 'px';
+    input.style.top = top + 'px';
+    boardContainer.appendChild(input);
+
+    let committed = false;
+    let readyForBlur = false;
+    const commit = () => {
+      if (committed) return;
+      committed = true;
+      const txt = input.value.trim();
+      input.remove();
+      if (txt) {
+        actions.push({ type: 'text', pos: worldPt, text: txt, color: colorInput.value, w: Number(sizeInput.value) });
+        redoStack = [];
+        saveBoard();
+        rebuildLayer();
+        redraw();
+      }
+    };
+
+    input.addEventListener('pointerdown', (pe) => pe.stopPropagation());
+    input.addEventListener('keydown', (ke) => {
+      ke.stopPropagation();
+      if (ke.key === 'Enter') {
+        ke.preventDefault();
+        commit();
+      } else if (ke.key === 'Escape') {
+        ke.preventDefault();
+        committed = true;
+        input.remove();
+      }
+    });
+    input.addEventListener('blur', () => {
+      if (readyForBlur) commit();
+    });
+
+    setTimeout(() => {
+      input.focus();
+      readyForBlur = true;
+    }, 20);
+  }
+
+  board.addEventListener('pointerdown', (e) => {
+    if (e.button === 1 || spostaActive || spaceHeld) {
+      panning = true;
+      panStart = { cx: e.clientX, cy: e.clientY, px: panX, py: panY };
+      board.style.cursor = 'grabbing';
+      board.setPointerCapture(e.pointerId);
+      return;
+    }
+
+    const p = toWorld(e);
+
+    if (mode === 'text') {
+      e.preventDefault();
+      e.stopPropagation();
+      spawnTextInput(e, p);
+      return;
+    }
+
+    drawing = true;
+    startPt = p;
+    board.setPointerCapture(e.pointerId);
+
+    if (mode === 'draw' || mode === 'highlighter' || mode === 'erase') {
+      currentStroke = {
+        type: mode === 'draw' ? 'stroke' : mode,
+        points: [p],
+        color: colorInput.value,
+        w: Number(sizeInput.value)
+      };
+    }
+  });
+
+  board.addEventListener('pointermove', (e) => {
+    if (panning && panStart) {
+      panX = panStart.px - (e.clientX - panStart.cx) / zoom;
+      panY = panStart.py - (e.clientY - panStart.cy) / zoom;
+      rebuildLayer();
+      redraw();
+      return;
+    }
+    if (!drawing) return;
+
+    if (currentStroke) {
+      const p = toWorld(e);
+      currentStroke.points.push(p);
+      lctx.save();
+      lctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -panX * zoom * dpr, -panY * zoom * dpr);
+      const pts = currentStroke.points;
+      drawAction(lctx, { ...currentStroke, points: [pts[pts.length - 2], pts[pts.length - 1]] });
+      lctx.restore();
+      redraw();
+    } else if (startPt) {
+      let p = toWorld(e);
+      if (e.shiftKey && (mode === 'line' || mode === 'arrow')) {
+        const dx = p.x - startPt.x, dy = p.y - startPt.y;
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        p = { x: startPt.x + Math.cos(ang) * len, y: startPt.y + Math.sin(ang) * len };
+      }
+      clearOverlay();
+      octx.save();
+      octx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -panX * zoom * dpr, -panY * zoom * dpr);
+      drawAction(octx, { type: mode, start: startPt, end: p, color: colorInput.value, w: Number(sizeInput.value) });
+      octx.restore();
+    }
+  });
+
+  board.addEventListener('pointerup', (e) => {
+    if (panning) {
+      panning = false;
+      board.style.cursor = spostaActive || spaceHeld ? 'grab' : 'crosshair';
+      return;
+    }
+    if (!drawing) return;
+    drawing = false;
+
+    if (currentStroke) {
+      actions.push(currentStroke);
+      currentStroke = null;
+      redoStack = [];
+      saveBoard();
+      rebuildLayer();
+      redraw();
+    } else if (startPt) {
+      let p = toWorld(e);
+      if (e.shiftKey && (mode === 'line' || mode === 'arrow')) {
+        const dx = p.x - startPt.x, dy = p.y - startPt.y;
+        const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        p = { x: startPt.x + Math.cos(ang) * len, y: startPt.y + Math.sin(ang) * len };
+      }
+      if (Math.hypot(p.x - startPt.x, p.y - startPt.y) > 2) {
+        actions.push({ type: mode, start: startPt, end: p, color: colorInput.value, w: Number(sizeInput.value) });
+        redoStack = [];
+        saveBoard();
+      }
+      startPt = null;
+      clearOverlay();
+      rebuildLayer();
+      redraw();
+    }
+  });
+
+  // Zoom con rotellina del mouse verso il cursore
+  board.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = board.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const wx = mx / zoom + panX, wy = my / zoom + panY;
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoom = Math.min(4, Math.max(0.25, zoom * factor));
+    panX = wx - mx / zoom;
+    panY = wy - my / zoom;
+    zoomBadge.textContent = Math.round(zoom * 100) + '%';
+    rebuildLayer();
+    redraw();
+  }, { passive: false });
+
+  function setZoom(newZoom) {
+    const cxView = cssW / 2, cyView = cssH / 2;
+    const wx = cxView / zoom + panX, wy = cyView / zoom + panY;
+    zoom = Math.min(4, Math.max(0.25, newZoom));
+    panX = wx - cxView / zoom;
+    panY = wy - cyView / zoom;
+    zoomBadge.textContent = Math.round(zoom * 100) + '%';
+    rebuildLayer();
+    redraw();
+  }
+
+  zoomInBtn.addEventListener('click', () => setZoom(zoom * 1.2));
+  zoomOutBtn.addEventListener('click', () => setZoom(zoom / 1.2));
+  zoomResetBtn.addEventListener('click', () => {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    zoomBadge.textContent = '100%';
+    rebuildLayer();
+    redraw();
+    showToast('Vista reimpostata (100%)');
+  });
+
+  // Selezione strumento
+  modePills.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-mode]');
+    if (!btn) return;
+    mode = btn.dataset.mode;
+    modePills.querySelectorAll('.tool-pill').forEach((p) => p.classList.toggle('active', p === btn));
+    toolBadge.textContent = MODE_NAMES[mode] || mode;
+    spostaActive = false;
+    spostaBtn.classList.remove('active');
+    board.style.cursor = mode === 'text' ? 'text' : 'crosshair';
+  });
+
+  spostaBtn.addEventListener('click', () => {
+    spostaActive = !spostaActive;
+    spostaBtn.classList.toggle('active', spostaActive);
+    board.style.cursor = spostaActive ? 'grab' : 'crosshair';
+  });
+
+  sizeInput.addEventListener('input', () => { sizeVal.textContent = sizeInput.value + 'px'; });
+
+  swatches.addEventListener('click', (e) => {
+    const sw = e.target.closest('.swatch');
+    if (!sw) return;
+    colorInput.value = sw.dataset.color;
+    swatches.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s === sw));
+  });
+  colorInput.addEventListener('input', () => {
+    swatches.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s.dataset.color.toLowerCase() === colorInput.value.toLowerCase()));
+  });
+
+  themeSel.addEventListener('change', () => {
+    if (themeSel.value === 'dark-grid' && colorInput.value === '#0f172a') {
+      colorInput.value = '#ffffff';
+    } else if (themeSel.value === 'light-grid' && colorInput.value === '#ffffff') {
+      colorInput.value = '#0f172a';
+    }
+    redraw();
+  });
+
+  function undo() {
+    if (!actions.length) return;
+    redoStack.push(actions.pop());
+    saveBoard();
+    rebuildLayer();
+    redraw();
+    showToast('Annullato');
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    actions.push(redoStack.pop());
+    saveBoard();
+    rebuildLayer();
+    redraw();
+    showToast('Ripristinato');
+  }
+
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+
+  clearBtn.addEventListener('click', () => {
+    if (!actions.length) return;
+    actions = [];
+    redoStack = [];
+    saveBoard();
+    rebuildLayer();
+    redraw();
+    showToast('Lavagna pulita');
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = board.toDataURL('image/png');
+    a.download = 'lavagna_aura.png';
+    a.click();
+    showToast('Lavagna esportata in PNG');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement?.classList.contains('board-text-input')) return;
+    if (e.code === 'Space' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'BUTTON') {
+      spaceHeld = true;
+      board.style.cursor = 'grab';
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo(); else undo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+    } else if (e.key === 'Escape' && isFullscreen() && !document.fullscreenElement) {
+      toggleFullscreen();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      spaceHeld = false;
+      if (!panning) board.style.cursor = spostaActive ? 'grab' : 'crosshair';
+    }
+  });
+
+  fitBoard();
+})();
+</script>
+</body>
+</html>
