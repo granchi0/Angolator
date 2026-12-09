@@ -2,7 +2,10 @@
 <html lang="it">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Angolator · Calcolatrice & Lavagna</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="stylesheet" href="style.css" />
@@ -22,6 +25,13 @@
     <button class="smallbtn primary" id="quickFullscreenBtn" title="Apri subito la lavagna a schermo intero">⛶ Lavagna Schermo Intero</button>
   </div>
 </header>
+
+<nav class="mobile-tabs" id="mobileTabs" aria-label="Vista rapida">
+  <button class="mobile-tab active" data-view="all" type="button">Tutte</button>
+  <button class="mobile-tab" data-view="calc" type="button">🧮 Calcolatrice</button>
+  <button class="mobile-tab" data-view="circle" type="button">⭕ Cerchio</button>
+  <button class="mobile-tab" data-view="board" type="button">⬜ Lavagna</button>
+</nav>
 
 <main class="wrap">
   <!-- ==================== PANNELLO SINISTRO: CALCOLATRICE ==================== -->
@@ -262,6 +272,7 @@
           <span class="badge" id="boardSizeVal">4px</span>
         </div>
 
+        <button class="smallbtn" id="pencilOnlyBtn" type="button" title="Rifiuto palmo: disegna solo con Apple Pencil / stilo (le dita spostano e zoomano)">🖋️ Solo Pencil</button>
         <button class="smallbtn" id="spostaModeBtn" type="button" title="Attiva spostamento (oppure tieni premuto Spazio + trascina)">✋ Sposta</button>
 
         <div class="toolbar-spacer">
@@ -1097,8 +1108,11 @@ function showToast(msg, ms = 1500) {
     last = null;
   }
 
-  canvas.addEventListener('mousedown', pointerDown);
-  canvas.addEventListener('mousemove', (e) => {
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture?.(e.pointerId);
+    pointerDown(e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
     if (currentMode === 'line' && lineStart) {
       drawBackground();
       const p = getPos(e);
@@ -1117,10 +1131,8 @@ function showToast(msg, ms = 1500) {
       pointerMove(e);
     }
   });
-  window.addEventListener('mouseup', pointerUp);
-  canvas.addEventListener('touchstart', pointerDown, { passive: false });
-  canvas.addEventListener('touchmove', (e) => { if (currentMode !== 'line') pointerMove(e); }, { passive: false });
-  canvas.addEventListener('touchend', pointerUp);
+  canvas.addEventListener('pointerup', pointerUp);
+  canvas.addEventListener('pointercancel', pointerUp);
 
   function rebuildBufferFromActions() {
     btx.clearRect(0, 0, W, H);
@@ -1287,6 +1299,7 @@ function showToast(msg, ms = 1500) {
   const sizeVal = document.getElementById('boardSizeVal');
   const colorInput = document.getElementById('boardColor');
   const swatches = document.getElementById('boardSwatches');
+  const pencilOnlyBtn = document.getElementById('pencilOnlyBtn');
   const spostaBtn = document.getElementById('spostaModeBtn');
 
   const undoBtn = document.getElementById('boardUndo');
@@ -1310,9 +1323,12 @@ function showToast(msg, ms = 1500) {
   let panning = false;
   let spaceHeld = false;
   let spostaActive = false;
+  let pencilOnly = false;
   let panStart = null;
   let startPt = null;
   let currentStroke = null;
+  const activeTouches = new Map();
+  let pinchStart = null;
   let cssW = 800, cssH = 540, dpr = window.devicePixelRatio || 1;
   let panX = 0, panY = 0, zoom = 1;
 
@@ -1488,11 +1504,25 @@ function showToast(msg, ms = 1500) {
       if (!a.points?.length) { c.restore(); return; }
       c.globalAlpha = a.type === 'highlighter' ? 0.32 : 1;
       c.strokeStyle = a.color;
-      c.lineWidth = a.type === 'highlighter' ? a.w * 3 : a.w;
-      c.beginPath();
-      c.moveTo(a.points[0].x, a.points[0].y);
-      for (let i = 1; i < a.points.length; i++) c.lineTo(a.points[i].x, a.points[i].y);
-      c.stroke();
+      const baseW = a.type === 'highlighter' ? a.w * 3 : a.w;
+      const hasPressure = a.type === 'stroke' && a.points.some((pt) => pt.p !== undefined);
+      if (hasPressure && a.points.length > 1) {
+        for (let i = 1; i < a.points.length; i++) {
+          const p0 = a.points[i - 1], p1 = a.points[i];
+          const pr = p1.p !== undefined ? p1.p : 0.5;
+          c.lineWidth = Math.max(1, baseW * (0.45 + pr * 1.1));
+          c.beginPath();
+          c.moveTo(p0.x, p0.y);
+          c.lineTo(p1.x, p1.y);
+          c.stroke();
+        }
+      } else {
+        c.lineWidth = baseW;
+        c.beginPath();
+        c.moveTo(a.points[0].x, a.points[0].y);
+        for (let i = 1; i < a.points.length; i++) c.lineTo(a.points[i].x, a.points[i].y);
+        c.stroke();
+      }
     } else if (a.type === 'erase') {
       if (!a.points?.length) { c.restore(); return; }
       c.globalCompositeOperation = 'destination-out';
@@ -1635,16 +1665,56 @@ function showToast(msg, ms = 1500) {
     }, 20);
   }
 
+  function getTouchDistAndMid(pts) {
+    const [a, b] = pts;
+    return {
+      dist: Math.hypot(b.x - a.x, b.y - a.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2
+    };
+  }
+
   board.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size === 2) {
+        // Annulla eventuale tratto iniziato col primo dito e avvia pinch-zoom + pan
+        drawing = false;
+        currentStroke = null;
+        startPt = null;
+        panning = false;
+        clearOverlay();
+        const r = board.getBoundingClientRect();
+        const { dist, midX, midY } = getTouchDistAndMid([...activeTouches.values()]);
+        pinchStart = {
+          dist: Math.max(10, dist),
+          zoom,
+          panX,
+          panY,
+          wx: (midX - r.left) / zoom + panX,
+          wy: (midY - r.top) / zoom + panY
+        };
+        return;
+      }
+      if (pencilOnly) {
+        // Rifiuto palmo: 1 dito sposta l'area di lavoro invece di disegnare
+        panning = true;
+        panStart = { cx: e.clientX, cy: e.clientY, px: panX, py: panY };
+        board.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
     if (e.button === 1 || spostaActive || spaceHeld) {
       panning = true;
       panStart = { cx: e.clientX, cy: e.clientY, px: panX, py: panY };
       board.style.cursor = 'grabbing';
-      board.setPointerCapture(e.pointerId);
+      board.setPointerCapture?.(e.pointerId);
       return;
     }
 
     const p = toWorld(e);
+    if (e.pointerType === 'pen' && e.pressure > 0) p.p = e.pressure;
 
     if (mode === 'text') {
       e.preventDefault();
@@ -1655,7 +1725,7 @@ function showToast(msg, ms = 1500) {
 
     drawing = true;
     startPt = p;
-    board.setPointerCapture(e.pointerId);
+    board.setPointerCapture?.(e.pointerId);
 
     if (mode === 'draw' || mode === 'highlighter' || mode === 'erase') {
       currentStroke = {
@@ -1668,6 +1738,22 @@ function showToast(msg, ms = 1500) {
   });
 
   board.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size === 2 && pinchStart) {
+        const r = board.getBoundingClientRect();
+        const { dist, midX, midY } = getTouchDistAndMid([...activeTouches.values()]);
+        const newZoom = Math.min(4, Math.max(0.25, pinchStart.zoom * (dist / pinchStart.dist)));
+        zoom = newZoom;
+        panX = pinchStart.wx - (midX - r.left) / zoom;
+        panY = pinchStart.wy - (midY - r.top) / zoom;
+        zoomBadge.textContent = Math.round(zoom * 100) + '%';
+        rebuildLayer();
+        redraw();
+        return;
+      }
+    }
+
     if (panning && panStart) {
       panX = panStart.px - (e.clientX - panStart.cx) / zoom;
       panY = panStart.py - (e.clientY - panStart.cy) / zoom;
@@ -1676,9 +1762,11 @@ function showToast(msg, ms = 1500) {
       return;
     }
     if (!drawing) return;
+    if (pencilOnly && e.pointerType === 'touch') return;
 
     if (currentStroke) {
       const p = toWorld(e);
+      if (e.pointerType === 'pen' && e.pressure > 0) p.p = e.pressure;
       currentStroke.points.push(p);
       lctx.save();
       lctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -panX * zoom * dpr, -panY * zoom * dpr);
@@ -1702,7 +1790,11 @@ function showToast(msg, ms = 1500) {
     }
   });
 
-  board.addEventListener('pointerup', (e) => {
+  function endBoardPointer(e) {
+    if (e.pointerType === 'touch') {
+      activeTouches.delete(e.pointerId);
+      if (activeTouches.size < 2) pinchStart = null;
+    }
     if (panning) {
       panning = false;
       board.style.cursor = spostaActive || spaceHeld ? 'grab' : 'crosshair';
@@ -1736,7 +1828,10 @@ function showToast(msg, ms = 1500) {
       rebuildLayer();
       redraw();
     }
-  });
+  }
+
+  board.addEventListener('pointerup', endBoardPointer);
+  board.addEventListener('pointercancel', endBoardPointer);
 
   // Zoom con rotellina del mouse verso il cursore
   board.addEventListener('wheel', (e) => {
@@ -1786,6 +1881,12 @@ function showToast(msg, ms = 1500) {
     spostaActive = false;
     spostaBtn.classList.remove('active');
     board.style.cursor = mode === 'text' ? 'text' : 'crosshair';
+  });
+
+  pencilOnlyBtn.addEventListener('click', () => {
+    pencilOnly = !pencilOnly;
+    pencilOnlyBtn.classList.toggle('active', pencilOnly);
+    showToast(pencilOnly ? 'Solo Apple Pencil attivo (dita per spostare/zoom)' : 'Disegno con dita e Pencil attivo');
   });
 
   spostaBtn.addEventListener('click', () => {
@@ -1879,6 +1980,25 @@ function showToast(msg, ms = 1500) {
   });
 
   fitBoard();
+})();
+
+/* --------------------------- TAB RAPIDI TABLET / MOBILE --------------------------- */
+(function () {
+  const tabs = document.getElementById('mobileTabs');
+  const calcPanel = document.querySelector('aside.panel');
+  const circleSec = document.getElementById('circleSection');
+  const boardSec = document.getElementById('boardSection');
+
+  tabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-view]');
+    if (!btn) return;
+    const v = btn.dataset.view;
+    tabs.querySelectorAll('.mobile-tab').forEach((t) => t.classList.toggle('active', t === btn));
+    calcPanel.classList.toggle('mobile-hidden', v !== 'all' && v !== 'calc');
+    circleSec.classList.toggle('mobile-hidden', v !== 'all' && v !== 'circle');
+    boardSec.classList.toggle('mobile-hidden', v !== 'all' && v !== 'board');
+    if (v === 'all' || v === 'board') window.dispatchEvent(new Event('resize'));
+  });
 })();
 </script>
 </body>
