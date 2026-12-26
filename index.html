@@ -263,14 +263,6 @@
       </div>
 
       <div class="toolbar">
-        <label class="switch-label" title="Traccia valori precisi scorrendo col cursore o la Apple Pencil">
-          <input type="checkbox" id="graphTraceMode" />
-          <span>🎯 Traccia curva</span>
-        </label>
-        <label class="switch-label" title="Mostra retta tangente e derivata f'(x)">
-          <input type="checkbox" id="graphTangent" checked />
-          <span>Tangente f'(x)</span>
-        </label>
         <label class="switch-label" title="Mostra zeri, intercette e intersezioni">
           <input type="checkbox" id="graphShowKeyPts" checked />
           <span>Punti notevoli</span>
@@ -310,8 +302,6 @@
           <canvas id="graphCanvas" aria-label="Piano cartesiano interattivo"></canvas>
           <div class="graph-hud">
             <div class="graph-hud-pill" id="graphHudCursor">x: <strong>0</strong> · y: <strong>0</strong></div>
-            <div class="graph-hud-pill" id="graphHudCurve" style="display:none"></div>
-            <div class="graph-hud-pill" id="graphHudDeriv" style="display:none"></div>
           </div>
         </div>
       </div>
@@ -1949,6 +1939,12 @@ function showToast(msg, ms = 1500) {
     }
   });
 
+  function updateBoardZoomUI() {
+    const pct = Math.round(zoom * 100) + '%';
+    zoomBadge.textContent = pct;
+    zoomResetBtn.textContent = pct;
+  }
+
   board.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch' && touchPointers.has(e.pointerId)) {
       touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1963,7 +1959,7 @@ function showToast(msg, ms = 1500) {
           zoom = Math.min(4, Math.max(0.25, zoom * (dist / lastPinchDist)));
           panX = wx - midX / zoom;
           panY = wy - midY / zoom;
-          zoomBadge.textContent = Math.round(zoom * 100) + '%';
+          updateBoardZoomUI();
           rebuildLayer();
           redraw();
         }
@@ -2060,7 +2056,7 @@ function showToast(msg, ms = 1500) {
     zoom = Math.min(4, Math.max(0.25, zoom * factor));
     panX = wx - mx / zoom;
     panY = wy - my / zoom;
-    zoomBadge.textContent = Math.round(zoom * 100) + '%';
+    updateBoardZoomUI();
     rebuildLayer();
     redraw();
   }, { passive: false });
@@ -2071,7 +2067,7 @@ function showToast(msg, ms = 1500) {
     zoom = Math.min(4, Math.max(0.25, newZoom));
     panX = wx - cxView / zoom;
     panY = wy - cyView / zoom;
-    zoomBadge.textContent = Math.round(zoom * 100) + '%';
+    updateBoardZoomUI();
     rebuildLayer();
     redraw();
   }
@@ -2080,7 +2076,7 @@ function showToast(msg, ms = 1500) {
   zoomOutBtn.addEventListener('click', () => setZoom(zoom / 1.2));
   zoomResetBtn.addEventListener('click', () => {
     zoom = 1; panX = 0; panY = 0;
-    zoomBadge.textContent = '100%';
+    updateBoardZoomUI();
     rebuildLayer(); redraw();
     showToast('Vista reimpostata (100%)');
   });
