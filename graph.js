@@ -12,8 +12,6 @@
   const keyPointsEl = document.getElementById('graphKeyPoints');
   const themeSel = document.getElementById('graphTheme');
   const piAxisChk = document.getElementById('graphPiAxis');
-  const tangentChk = document.getElementById('graphTangent');
-  const traceChk = document.getElementById('graphTraceMode');
   const keyPtsChk = document.getElementById('graphShowKeyPts');
   const zoomInBtn = document.getElementById('graphZoomIn');
   const zoomOutBtn = document.getElementById('graphZoomOut');
@@ -24,8 +22,6 @@
   const evalXInput = document.getElementById('graphEvalX');
   const evalResultsEl = document.getElementById('graphEvalResults');
   const hudCursor = document.getElementById('graphHudCursor');
-  const hudCurve = document.getElementById('graphHudCurve');
-  const hudDeriv = document.getElementById('graphHudDeriv');
   const kbdWrap = document.getElementById('graphKeyboard');
   const kbdToggleBtn = document.getElementById('graphKbdToggleBtn');
   const kbdCloseBtn = document.getElementById('graphKbdCloseBtn');
@@ -70,7 +66,6 @@
   // Viewport in world units
   let view = { cx: 0, cy: 0, scale: 62 }; // pixels per world unit
   let cssW = 700, cssH = 460, dpr = window.devicePixelRatio || 1;
-  let hoverInfo = null; // { x, y, fnIdx, slope, px, py }
   let activePointers = new Map();
   let lastPinchDist = null;
   let dragging = false;
@@ -659,50 +654,6 @@
       keyPointsEl.innerHTML = '';
     }
 
-    // Hover tracer & tangent line
-    if (hoverInfo && hoverInfo.fnIdx !== null) {
-      const f = funcs[hoverInfo.fnIdx];
-      const p = worldToPx(hoverInfo.x, hoverInfo.y);
-
-      // Dashed projections
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(p.x, origin.y); ctx.lineTo(p.x, p.y);
-      ctx.moveTo(origin.x, p.y); ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      ctx.restore();
-
-      // Tangent line
-      if (tangentChk.checked && Number.isFinite(hoverInfo.slope)) {
-        const span = 2.4 * (62 / view.scale);
-        const p1 = worldToPx(hoverInfo.x - span, hoverInfo.y - hoverInfo.slope * span);
-        const p2 = worldToPx(hoverInfo.x + span, hoverInfo.y + hoverInfo.slope * span);
-        ctx.save();
-        ctx.strokeStyle = f.color;
-        ctx.globalAlpha = 0.72;
-        ctx.setLineDash([6, 4]);
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Highlight dot
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-      ctx.fillStyle = f.color;
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-      ctx.restore();
-    }
-
     const pct = Math.round((view.scale / 62) * 100) + '%';
     zoomBadge.textContent = pct;
     resetViewBtn.textContent = pct;
@@ -991,17 +942,7 @@
   evalXInput.addEventListener('input', updateEvalResults);
   themeSel.addEventListener('change', draw);
   piAxisChk.addEventListener('change', draw);
-  tangentChk.addEventListener('change', draw);
   keyPtsChk.addEventListener('change', draw);
-  traceChk.addEventListener('change', () => {
-    canvas.style.cursor = traceChk.checked ? 'crosshair' : 'grab';
-    if (!traceChk.checked) {
-      hoverInfo = null;
-      hudCurve.style.display = 'none';
-      hudDeriv.style.display = 'none';
-      draw();
-    }
-  });
 
   function setZoom(factor, centerPx = cssW / 2, centerPy = cssH / 2) {
     const before = pxToWorld(centerPx, centerPy);
@@ -1049,40 +990,6 @@
     setTimeout(fitCanvas, 40);
   });
 
-  function updateTrace(px, py) {
-    const w = pxToWorld(px, py);
-    hudCursor.innerHTML = `x: <strong>${formatNum(w.x, 3)}</strong> · y: <strong>${formatNum(w.y, 3)}</strong>`;
-
-    let bestDist = 42, best = null;
-    funcs.forEach((f, idx) => {
-      if (!f.visible || !f._fn) return;
-      const fy = f._fn(w.x, params);
-      if (!Number.isFinite(fy)) return;
-      const fp = worldToPx(w.x, fy);
-      const d = Math.abs(fp.y - py);
-      if (d < bestDist) {
-        bestDist = d;
-        const h = 1e-4;
-        const slope = (f._fn(w.x + h, params) - f._fn(w.x - h, params)) / (2 * h);
-        best = { x: w.x, y: fy, fnIdx: idx, slope };
-      }
-    });
-
-    if (best) {
-      hoverInfo = best;
-      const nm = FN_NAMES[best.fnIdx] || 'f';
-      hudCurve.style.display = 'inline-flex';
-      hudCurve.innerHTML = `${nm}(${formatNum(best.x, 2)}) = <strong>${formatNum(best.y, 3)}</strong>`;
-      hudDeriv.style.display = tangentChk.checked && Number.isFinite(best.slope) ? 'inline-flex' : 'none';
-      hudDeriv.innerHTML = `${nm}'(x) ≈ <strong>${formatNum(best.slope, 3)}</strong>`;
-    } else {
-      hoverInfo = null;
-      hudCurve.style.display = 'none';
-      hudDeriv.style.display = 'none';
-    }
-    draw();
-  }
-
   // Pointer Events (Desktop, Touch, Apple Pencil, Pinch-to-Zoom)
   canvas.addEventListener('pointerdown', (e) => {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1092,12 +999,6 @@
       const pts = Array.from(activePointers.values());
       lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       dragging = false;
-      return;
-    }
-
-    const r = canvas.getBoundingClientRect();
-    if (traceChk.checked) {
-      updateTrace(e.clientX - r.left, e.clientY - r.top);
       return;
     }
 
@@ -1126,12 +1027,13 @@
       return;
     }
 
-    if (dragging && dragStart && !traceChk.checked) {
+    const w = pxToWorld(px, py);
+    hudCursor.innerHTML = `x: <strong>${formatNum(w.x, 3)}</strong> · y: <strong>${formatNum(w.y, 3)}</strong>`;
+
+    if (dragging && dragStart) {
       view.cx = dragStart.cx - (e.clientX - dragStart.x) / view.scale;
       view.cy = dragStart.cy + (e.clientY - dragStart.y) / view.scale;
       draw();
-    } else {
-      updateTrace(px, py);
     }
   });
 
@@ -1142,14 +1044,6 @@
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('pointerleave', () => {
-    if (!dragging && activePointers.size === 0) {
-      hoverInfo = null;
-      hudCurve.style.display = 'none';
-      hudDeriv.style.display = 'none';
-      draw();
-    }
-  });
 
   canvas.addEventListener('wheel', (e) => {
     // Do NOT hijack normal page scroll! Zoom only with Ctrl/Cmd/Alt or when in fullscreen.
