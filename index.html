@@ -61,8 +61,18 @@
         </div>
         <div class="calc-display-row">
           <button class="calc-copy-btn" id="copyDisplayBtn" type="button" title="Copia risultato">Copia</button>
-          <div id="display" class="display" aria-live="polite">0</div>
+          <div id="display" class="display calc-slot-display" aria-live="polite">0</div>
         </div>
+      </div>
+
+      <!-- Barra rapida slot Frazione & Potenza (sempre visibile in Std e Sci) -->
+      <div class="calc-slot-bar" role="group" aria-label="Slot frazione e potenza">
+        <button class="calc-slot-btn" id="calcFracBtn" type="button" title="Inserisci frazione a/b">
+          <span class="gkey-frac-icon"><span>□</span><span></span><span>□</span></span>
+        </button>
+        <button class="calc-slot-btn" id="calcPowBtn" type="button" title="Inserisci potenza x^□">x<sup>□</sup></button>
+        <button class="calc-slot-btn" id="calcLeftBtn" type="button" title="Sposta cursore a sinistra">←</button>
+        <button class="calc-slot-btn" id="calcRightBtn" type="button" title="Sposta cursore a destra">→</button>
       </div>
 
       <!-- Barra Scientifica (nascosta in modalità Standard) -->
@@ -281,6 +291,7 @@
         </label>
 
         <div class="toolbar-spacer">
+          <button class="smallbtn" id="graphKbdToggleBtn" type="button" title="Mostra o nascondi la tastiera matematica">⌨️ Tastiera</button>
           <button class="smallbtn primary" id="graphAddBtn" type="button">+ Nuova funzione</button>
         </div>
       </div>
@@ -313,6 +324,22 @@
             <div class="graph-hud-pill" id="graphHudDeriv" style="display:none"></div>
           </div>
         </div>
+      </div>
+
+      <!-- TASTIERA MATEMATICA A SCOMPARSA (stile GeoGebra, grafica Angolator) -->
+      <div class="graph-kbd-wrap is-hidden" id="graphKeyboard" aria-label="Tastiera matematica funzioni">
+        <div class="graph-kbd-header">
+          <div class="graph-kbd-tabs" role="tablist" aria-label="Categorie tastiera matematica">
+            <button type="button" class="graph-kbd-tab active" data-tab="num">Num</button>
+            <button type="button" class="graph-kbd-tab" data-tab="fn">f(x)</button>
+          </div>
+          <div class="graph-kbd-target">
+            <span>Inserisci in:</span>
+            <span class="badge accent" id="graphKbdTargetLabel">f(x)</span>
+          </div>
+          <button type="button" class="smallbtn icon-only" id="graphKbdCloseBtn" title="Chiudi tastiera">✕</button>
+        </div>
+        <div class="graph-kbd-grid" id="graphKbdGrid"></div>
       </div>
     </section>
 
@@ -400,6 +427,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <footer>Angolator · Calcolatrice, Cerchio goniometrico, Grafici &amp; Lavagna · Danycs Project</footer>
 
+<script src="math-slots.js"></script>
 <script>
 /* --------------------------- UTILS / TOAST --------------------------- */
 function showToast(msg, ms = 1500) {
@@ -455,20 +483,30 @@ function showToast(msg, ms = 1500) {
     });
   });
 
-  // Update active pill on scroll
+  // Update active pill accurately based on viewport reading line
   const sections = ['circleSection', 'graphSection', 'boardSection']
     .map((id) => document.getElementById(id))
     .filter(Boolean);
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]) {
-        const id = visible[0].target.id;
-        navPills.forEach((p) => p.classList.toggle('active', p.dataset.jump === id));
-      }
-    }, { threshold: [0.25, 0.5] });
-    sections.forEach((s) => io.observe(s));
+  let spyTicking = false;
+  function updateScrollSpy() {
+    spyTicking = false;
+    const probeY = Math.max(120, window.innerHeight * 0.3);
+    let currentId = sections[0]?.id;
+    for (const s of sections) {
+      const r = s.getBoundingClientRect();
+      if (r.top <= probeY) currentId = s.id;
+    }
+    if (currentId) {
+      navPills.forEach((p) => p.classList.toggle('active', p.dataset.jump === currentId));
+    }
   }
+  window.addEventListener('scroll', () => {
+    if (!spyTicking) {
+      spyTicking = true;
+      requestAnimationFrame(updateScrollSpy);
+    }
+  }, { passive: true });
+  updateScrollSpy();
 })();
 
 /* --------------------------- CALCOLATRICE AVANZATA --------------------------- */
@@ -497,12 +535,26 @@ function showToast(msg, ms = 1500) {
   const btnSq = document.getElementById('btnSq');
 
   const HISTORY_KEY = 'aura_calc_history_v1';
-  let current = '';
   let lastAnswer = 0;
   let awaitingNew = false;
   let angleMode = 'DEG';
   let is2nd = false;
   let history = [];
+  let showingError = false;
+
+  const slotEditor = window.AngolatorSlots.createSlotEditor(display, {
+    placeholder: '0',
+    showCaretWhenBlurred: true,
+    enableKeyboard: false,
+    onChange: () => {
+      if (showingError) {
+        showingError = false;
+        display.classList.remove('is-error');
+      }
+      awaitingNew = false;
+    },
+    onEnter: () => calculate()
+  });
 
   try {
     const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
@@ -521,13 +573,14 @@ function showToast(msg, ms = 1500) {
 
   function updateDisplay(errorMsg = null) {
     if (errorMsg) {
+      showingError = true;
       display.textContent = errorMsg;
       display.classList.add('is-error');
       return;
     }
+    showingError = false;
     display.classList.remove('is-error');
-    display.textContent = current || '0';
-    display.scrollLeft = display.scrollWidth;
+    slotEditor.render();
   }
 
   function saveHistory() {
@@ -753,39 +806,44 @@ function showToast(msg, ms = 1500) {
   }
 
   function appendValue(v) {
-    if (awaitingNew) { current = ''; awaitingNew = false; }
-    current += v;
-    updateDisplay();
+    if (awaitingNew || showingError) { slotEditor.clear(); awaitingNew = false; showingError = false; display.classList.remove('is-error'); }
+    slotEditor.insertText(v);
   }
 
   function appendOp(op) {
+    if (showingError) { slotEditor.clear(); showingError = false; display.classList.remove('is-error'); }
     if (awaitingNew) awaitingNew = false;
-    if (!current && op === '−') { current = '−'; updateDisplay(); return; }
-    if (!current) current = '0';
-    const lastCh = current[current.length - 1];
-    if ('+−×÷^'.includes(lastCh)) current = current.slice(0, -1) + op;
-    else current += op;
-    updateDisplay();
+    if (op === '^') {
+      slotEditor.insertPower();
+      return;
+    }
+    if (slotEditor.isEmpty() && op === '−') {
+      slotEditor.insertText('−');
+      return;
+    }
+    if (slotEditor.isEmpty()) slotEditor.insertText('0');
+    slotEditor.insertText(op);
   }
 
   function appendFunc(f) {
-    if (awaitingNew) { current = ''; awaitingNew = false; }
-    current += f + '(';
-    updateDisplay();
+    if (awaitingNew || showingError) { slotEditor.clear(); awaitingNew = false; showingError = false; display.classList.remove('is-error'); }
+    slotEditor.insertText(f + '()', -1);
   }
 
   function calculate() {
-    if (!current) return;
+    if (slotEditor.isEmpty() || showingError) return;
     try {
-      const val = evaluateExpression(current);
+      const raw = slotEditor.getStrictExpression();
+      const shown = slotEditor.getDisplayText();
+      const val = evaluateExpression(raw);
       const formatted = formatNumber(val);
-      exprEl.textContent = current + ' =';
-      history.push({ expr: current, res: formatted });
+      exprEl.textContent = shown + ' =';
+      history.push({ expr: shown, res: formatted });
       saveHistory();
       renderHistory();
       lastAnswer = val;
       ansHint.textContent = 'Ans: ' + formatted;
-      current = formatted;
+      slotEditor.setExpression(formatted, false);
       awaitingNew = true;
       updateDisplay();
     } catch (err) {
@@ -794,7 +852,25 @@ function showToast(msg, ms = 1500) {
     }
   }
 
+  // Slot bar buttons (Fraction a/b, Power x^□, Cursor arrows)
+  document.getElementById('calcFracBtn').addEventListener('pointerdown', (e) => e.preventDefault());
+  document.getElementById('calcFracBtn').addEventListener('click', () => {
+    if (awaitingNew || showingError) { slotEditor.clear(); awaitingNew = false; showingError = false; display.classList.remove('is-error'); }
+    slotEditor.insertFraction();
+  });
+  document.getElementById('calcPowBtn').addEventListener('pointerdown', (e) => e.preventDefault());
+  document.getElementById('calcPowBtn').addEventListener('click', () => {
+    if (showingError) { slotEditor.clear(); showingError = false; display.classList.remove('is-error'); }
+    awaitingNew = false;
+    slotEditor.insertPower();
+  });
+  document.getElementById('calcLeftBtn').addEventListener('pointerdown', (e) => e.preventDefault());
+  document.getElementById('calcLeftBtn').addEventListener('click', () => slotEditor.moveLeft());
+  document.getElementById('calcRightBtn').addEventListener('pointerdown', (e) => e.preventDefault());
+  document.getElementById('calcRightBtn').addEventListener('click', () => slotEditor.moveRight());
+
   document.querySelectorAll('.calc .btn').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
     b.addEventListener('click', function () {
       const v = this.dataset.val;
       const op = this.dataset.op;
@@ -805,44 +881,37 @@ function showToast(msg, ms = 1500) {
       else if (op !== undefined) appendOp(op);
       else if (f !== undefined) appendFunc(f);
       else if (action === 'sq') {
-        if (!current) return;
-        current = `(${current})^2`;
+        if (showingError) { slotEditor.clear(); showingError = false; display.classList.remove('is-error'); }
         awaitingNew = false;
-        updateDisplay();
+        slotEditor.insertPower('2');
       } else if (action === 'cube') {
-        if (!current) return;
-        current = `(${current})^3`;
+        if (showingError) { slotEditor.clear(); showingError = false; display.classList.remove('is-error'); }
         awaitingNew = false;
-        updateDisplay();
+        slotEditor.insertPower('3');
       } else if (action === 'fact') {
-        if (!current) return;
-        current += '!';
+        if (showingError) return;
         awaitingNew = false;
-        updateDisplay();
+        slotEditor.insertText('!');
       }
     });
   });
 
   document.getElementById('clear').addEventListener('click', () => {
-    current = ''; exprEl.textContent = ''; awaitingNew = false; updateDisplay();
+    exprEl.textContent = ''; awaitingNew = false; showingError = false; display.classList.remove('is-error'); slotEditor.clear();
   });
   document.getElementById('backspace').addEventListener('click', () => {
-    if (awaitingNew) { current = ''; awaitingNew = false; }
-    else current = current.slice(0, -1);
-    updateDisplay();
+    if (awaitingNew || showingError) { awaitingNew = false; showingError = false; display.classList.remove('is-error'); slotEditor.clear(); }
+    else slotEditor.backspace();
   });
   document.getElementById('negateBtn').addEventListener('click', () => {
-    if (!current || current === '0') return;
-    if (current.startsWith('−') || current.startsWith('-')) current = current.slice(1);
-    else current = '−' + current;
+    if (showingError) return;
     awaitingNew = false;
-    updateDisplay();
+    slotEditor.negate();
   });
   document.getElementById('equals').addEventListener('click', calculate);
 
   copyDisplayBtn.addEventListener('click', () => {
-    const text = display.textContent;
-    if (!text) return;
+    const text = slotEditor.getDisplayText() || '0';
     navigator.clipboard?.writeText(text);
     showToast('Copiato: ' + text);
   });
@@ -862,10 +931,11 @@ function showToast(msg, ms = 1500) {
     if (item) {
       const entry = history[Number(item.dataset.idx)];
       if (entry) {
-        current = entry.res;
         exprEl.textContent = entry.expr + ' =';
         awaitingNew = false;
-        updateDisplay();
+        showingError = false;
+        display.classList.remove('is-error');
+        slotEditor.setExpression(entry.res, false);
       }
     }
   });
@@ -913,6 +983,7 @@ function showToast(msg, ms = 1500) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (document.activeElement?.classList.contains('ms-editor')) return;
     if (document.getElementById('mainWrap').classList.contains('calc-hidden')) return;
     if (document.getElementById('boardSection').classList.contains('is-fullscreen') || document.fullscreenElement) return;
 
@@ -921,7 +992,9 @@ function showToast(msg, ms = 1500) {
     else if (e.key === '-') appendOp('−');
     else if (e.key === '*') appendOp('×');
     else if (e.key === '/') { e.preventDefault(); appendOp('÷'); }
-    else if (e.key === '^') appendOp('^');
+    else if (e.key === '^') { e.preventDefault(); slotEditor.insertPower(); }
+    else if (e.key === 'ArrowLeft') slotEditor.moveLeft();
+    else if (e.key === 'ArrowRight') slotEditor.moveRight();
     else if (e.key === '%' || e.key === '(' || e.key === ')') appendValue(e.key);
     else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calculate(); }
     else if (e.key === 'Backspace') document.getElementById('backspace').click();
