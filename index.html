@@ -65,16 +65,6 @@
         </div>
       </div>
 
-      <!-- Barra rapida slot Frazione & Potenza (sempre visibile in Std e Sci) -->
-      <div class="calc-slot-bar" role="group" aria-label="Slot frazione e potenza">
-        <button class="calc-slot-btn" id="calcFracBtn" type="button" title="Inserisci frazione a/b">
-          <span class="gkey-frac-icon"><span>□</span><span></span><span>□</span></span>
-        </button>
-        <button class="calc-slot-btn" id="calcPowBtn" type="button" title="Inserisci potenza x^□">x<sup>□</sup></button>
-        <button class="calc-slot-btn" id="calcLeftBtn" type="button" title="Sposta cursore a sinistra">←</button>
-        <button class="calc-slot-btn" id="calcRightBtn" type="button" title="Sposta cursore a destra">→</button>
-      </div>
-
       <!-- Barra Scientifica (nascosta in modalità Standard) -->
       <div id="scientificPanel" style="display:none; flex-direction:column; gap:6px;">
         <div class="calc-topbar">
@@ -817,6 +807,10 @@ function showToast(msg, ms = 1500) {
       slotEditor.insertPower();
       return;
     }
+    if (op === '÷' && !slotEditor.isEmpty()) {
+      slotEditor.insertFraction();
+      return;
+    }
     if (slotEditor.isEmpty() && op === '−') {
       slotEditor.insertText('−');
       return;
@@ -851,23 +845,6 @@ function showToast(msg, ms = 1500) {
       awaitingNew = true;
     }
   }
-
-  // Slot bar buttons (Fraction a/b, Power x^□, Cursor arrows)
-  document.getElementById('calcFracBtn').addEventListener('pointerdown', (e) => e.preventDefault());
-  document.getElementById('calcFracBtn').addEventListener('click', () => {
-    if (awaitingNew || showingError) { slotEditor.clear(); awaitingNew = false; showingError = false; display.classList.remove('is-error'); }
-    slotEditor.insertFraction();
-  });
-  document.getElementById('calcPowBtn').addEventListener('pointerdown', (e) => e.preventDefault());
-  document.getElementById('calcPowBtn').addEventListener('click', () => {
-    if (showingError) { slotEditor.clear(); showingError = false; display.classList.remove('is-error'); }
-    awaitingNew = false;
-    slotEditor.insertPower();
-  });
-  document.getElementById('calcLeftBtn').addEventListener('pointerdown', (e) => e.preventDefault());
-  document.getElementById('calcLeftBtn').addEventListener('click', () => slotEditor.moveLeft());
-  document.getElementById('calcRightBtn').addEventListener('pointerdown', (e) => e.preventDefault());
-  document.getElementById('calcRightBtn').addEventListener('click', () => slotEditor.moveRight());
 
   document.querySelectorAll('.calc .btn').forEach((b) => {
     b.addEventListener('pointerdown', (e) => e.preventDefault());
