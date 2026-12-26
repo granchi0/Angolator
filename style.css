@@ -1408,31 +1408,32 @@ button.btn.accent:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  min-height: 20px;
-  padding: 1px 4px;
-  border-radius: 5px;
-  border: 1px dashed rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.03);
+  min-width: 10px;
+  min-height: 16px;
+  padding: 0 2px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
   transition: border-color 0.14s ease, background 0.14s ease;
   cursor: text;
 }
 
 .ms-slot.is-empty {
-  border-color: rgba(110, 231, 183, 0.45);
+  min-width: 16px;
+  min-height: 18px;
+  padding: 0 3px;
+  border-color: rgba(110, 231, 183, 0.38);
   background: rgba(110, 231, 183, 0.06);
 }
 
-.ms-slot.is-active {
-  border-style: solid;
+.ms-slot.is-active.is-empty {
   border-color: var(--accent);
   background: rgba(110, 231, 183, 0.12);
-  box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.16);
 }
 
 .ms-box-ph {
   color: rgba(110, 231, 183, 0.55);
-  font-size: 11px;
+  font-size: 10px;
   line-height: 1;
 }
 
@@ -1443,56 +1444,58 @@ button.btn.accent:hover {
   justify-content: center;
   vertical-align: middle;
   margin: 0 3px;
-  gap: 2px;
+  gap: 1px;
 }
 
 .ms-frac-num,
 .ms-frac-den {
   font-size: 0.78em;
-  min-width: 22px;
-  min-height: 18px;
-  padding: 1px 5px;
+  min-width: 18px;
+  min-height: 16px;
+  padding: 0 4px;
+  line-height: 1.15;
 }
 
 .ms-frac-bar {
   width: 100%;
-  min-width: 24px;
-  height: 1.8px;
+  min-width: 20px;
+  height: 1.6px;
   border-radius: 2px;
-  background: rgba(234, 241, 251, 0.85);
+  background: rgba(234, 241, 251, 0.88);
 }
 
 .ms-pow {
   display: inline-flex;
   align-items: flex-start;
   vertical-align: middle;
-  margin: 0 1px;
+  margin: 0 1px 0 0;
 }
 
 .ms-pow-base {
   border-color: transparent;
   background: transparent;
-  padding: 0 2px;
-  min-width: 10px;
+  padding: 0;
+  min-width: 8px;
 }
 
 .ms-pow-base.is-empty {
-  border-color: rgba(110, 231, 183, 0.45);
+  border-color: rgba(110, 231, 183, 0.38);
   background: rgba(110, 231, 183, 0.06);
-  min-width: 18px;
+  min-width: 16px;
 }
 
-.ms-pow-base.is-active {
+.ms-pow-base.is-active.is-empty {
   border-color: var(--accent);
   background: rgba(110, 231, 183, 0.12);
 }
 
 .ms-pow-exp {
-  font-size: 0.68em;
-  transform: translateY(-0.42em);
-  min-width: 16px;
-  min-height: 16px;
-  padding: 0 3px;
+  font-size: 0.66em;
+  line-height: 1;
+  transform: translateY(-0.38em);
+  min-width: 12px;
+  min-height: 14px;
+  padding: 0 2px;
   margin-left: 1px;
 }
 
@@ -1532,32 +1535,6 @@ button.btn.accent:hover {
 .calc-slot-display.is-error {
   color: var(--danger);
   font-size: 18px;
-}
-
-.calc-slot-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.calc-slot-btn {
-  padding: 7px 4px;
-  font-size: 12.5px;
-  border-radius: 9px;
-  border: 1px solid rgba(110, 231, 183, 0.24);
-  background: rgba(110, 231, 183, 0.08);
-  color: var(--accent);
-  font-weight: 650;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.08s ease;
-}
-
-.calc-slot-btn:hover {
-  background: rgba(110, 231, 183, 0.18);
-}
-
-.calc-slot-btn:active {
-  transform: scale(0.96);
 }
 
 /* Slot editor inside Graph Studio function row */
