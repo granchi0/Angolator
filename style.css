@@ -1014,7 +1014,7 @@ button.btn.accent:hover {
   display: grid;
   grid-template-columns: 330px minmax(0, 1fr);
   gap: 14px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .graph-sidebar {
@@ -1225,7 +1225,8 @@ button.btn.accent:hover {
 }
 
 .graph-stage {
-  position: relative;
+  position: sticky;
+  top: 76px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: #060d1f;
@@ -1262,19 +1263,429 @@ button.btn.accent:hover {
 }
 
 .graph-hud-pill {
-  background: rgba(6, 11, 25, 0.84);
+  background: rgba(6, 11, 25, 0.88);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  padding: 5px 9px;
+  padding: 5px 10px;
   font-size: 11.5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  white-space: pre;
+  align-items: center;
 }
 
 .graph-hud-pill strong {
   color: var(--accent);
+}
+
+/* ==================== TASTIERA MATEMATICA A SCOMPARSA ==================== */
+.graph-kbd-wrap {
+  margin-top: 2px;
+  background: linear-gradient(180deg, rgba(11, 19, 43, 0.94), rgba(6, 11, 25, 0.96));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 10px 12px 12px;
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.graph-kbd-wrap.is-hidden {
+  display: none;
+}
+
+.graph-kbd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.graph-kbd-tabs {
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.32);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+
+.graph-kbd-tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.graph-kbd-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.graph-kbd-tab.active {
+  color: #04243a;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.graph-kbd-target {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.graph-kbd-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.graph-kbd-grid.is-fn-tab {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* ==================== VISUAL MATH SLOTS (FRACTIONS & POWERS) ==================== */
+.ms-editor {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  cursor: text;
+  outline: none;
+  overflow-x: auto;
+  overflow-y: visible;
+  white-space: nowrap;
+  scrollbar-width: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ms-editor::-webkit-scrollbar {
+  display: none;
+}
+
+.ms-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 28px;
+}
+
+.ms-placeholder {
+  color: var(--text-dim);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.ms-ch {
+  display: inline-block;
+  line-height: 1.2;
+}
+
+.ms-ch.is-op {
+  color: #93c5fd;
+  padding: 0 2px;
+}
+
+.ms-ch.is-var {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.ms-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  min-height: 20px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.03);
+  transition: border-color 0.14s ease, background 0.14s ease;
+  cursor: text;
+}
+
+.ms-slot.is-empty {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(110, 231, 183, 0.06);
+}
+
+.ms-slot.is-active {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(110, 231, 183, 0.12);
+  box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.16);
+}
+
+.ms-box-ph {
+  color: rgba(110, 231, 183, 0.55);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.ms-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  gap: 2px;
+}
+
+.ms-frac-num,
+.ms-frac-den {
+  font-size: 0.78em;
+  min-width: 22px;
+  min-height: 18px;
+  padding: 1px 5px;
+}
+
+.ms-frac-bar {
+  width: 100%;
+  min-width: 24px;
+  height: 1.8px;
+  border-radius: 2px;
+  background: rgba(234, 241, 251, 0.85);
+}
+
+.ms-pow {
+  display: inline-flex;
+  align-items: flex-start;
+  vertical-align: middle;
+  margin: 0 1px;
+}
+
+.ms-pow-base {
+  border-color: transparent;
+  background: transparent;
+  padding: 0 2px;
+  min-width: 10px;
+}
+
+.ms-pow-base.is-empty {
+  border-color: rgba(110, 231, 183, 0.45);
+  background: rgba(110, 231, 183, 0.06);
+  min-width: 18px;
+}
+
+.ms-pow-base.is-active {
+  border-color: var(--accent);
+  background: rgba(110, 231, 183, 0.12);
+}
+
+.ms-pow-exp {
+  font-size: 0.68em;
+  transform: translateY(-0.42em);
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0 3px;
+  margin-left: 1px;
+}
+
+.ms-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.12em;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: middle;
+  animation: msBlink 1s steps(1) infinite;
+  flex-shrink: 0;
+}
+
+@keyframes msBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+/* Slot editor inside Calculator display */
+.calc-slot-display {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 46px;
+  font-size: 24px;
+  font-weight: 650;
+  color: #ffffff;
+  padding: 4px 2px;
+}
+
+.calc-slot-display .ms-root {
+  justify-content: flex-end;
+}
+
+.calc-slot-display.is-error {
+  color: var(--danger);
+  font-size: 18px;
+}
+
+.calc-slot-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.calc-slot-btn {
+  padding: 7px 4px;
+  font-size: 12.5px;
+  border-radius: 9px;
+  border: 1px solid rgba(110, 231, 183, 0.24);
+  background: rgba(110, 231, 183, 0.08);
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.08s ease;
+}
+
+.calc-slot-btn:hover {
+  background: rgba(110, 231, 183, 0.18);
+}
+
+.calc-slot-btn:active {
+  transform: scale(0.96);
+}
+
+/* Slot editor inside Graph Studio function row */
+.graph-expr-input.ms-editor {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 3px 8px;
+  font-size: 13.5px;
+  background: rgba(2, 6, 23, 0.58);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: #ffffff;
+}
+
+.graph-expr-input.ms-editor.is-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.15);
+}
+
+.gkey-frac-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.9;
+  font-size: 10px;
+  gap: 1px;
+}
+
+.gkey-frac-icon span:nth-child(2) {
+  width: 14px;
+  height: 1.5px;
+  background: currentColor;
+}
+
+.gkey {
+  min-height: 40px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  padding: 6px 4px;
+}
+
+.gkey:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.gkey:active {
+  transform: scale(0.95);
+}
+
+.gkey.var {
+  background: rgba(110, 231, 183, 0.12);
+  border-color: rgba(110, 231, 183, 0.28);
+  color: var(--accent);
+  font-style: italic;
+}
+
+.gkey.op {
+  background: rgba(96, 165, 250, 0.13);
+  border-color: rgba(96, 165, 250, 0.25);
+  color: #93c5fd;
+  font-size: 15px;
+}
+
+.gkey.fn {
+  background: rgba(167, 139, 250, 0.12);
+  border-color: rgba(167, 139, 250, 0.26);
+  color: #ddd6fe;
+  font-size: 12.5px;
+}
+
+.gkey.action {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.gkey.danger {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.28);
+  color: #fca5a5;
+}
+
+.gkey.enter {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  color: #04243a;
+  font-weight: 800;
+}
+
+.gkey.span-2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 980px) {
+  .graph-stage {
+    position: relative;
+    top: 0;
+  }
+  .graph-kbd-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .graph-kbd-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .gkey {
+    min-height: 42px;
+    font-size: 13px;
+  }
 }
 
 .graph-section.is-fullscreen,
