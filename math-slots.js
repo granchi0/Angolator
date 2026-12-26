@@ -48,8 +48,20 @@
     let out = '';
     for (const n of list) {
       if (n.t === 'ch') out += n.v;
-      else if (n.t === 'frac') out += `(${toDisplayText(n.num) || '□'})/(${toDisplayText(n.den) || '□'})`;
-      else if (n.t === 'pow') out += `(${toDisplayText(n.base) || '□'})^(${toDisplayText(n.exp) || '□'})`;
+      else if (n.t === 'frac') {
+        const num = toDisplayText(n.num) || '□';
+        const den = toDisplayText(n.den) || '□';
+        out += `${num}/${den}`;
+      } else if (n.t === 'pow') {
+        const base = toDisplayText(n.base) || '□';
+        const exp = toDisplayText(n.exp) || '□';
+        const supMap = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻', '+': '⁺' };
+        if (/^[0-9\-−+]+$/.test(exp)) {
+          out += base + exp.split('').map((c) => supMap[c] || c).join('');
+        } else {
+          out += `${base}^${exp}`;
+        }
+      }
     }
     return out;
   }
