@@ -26,6 +26,12 @@
   const hudCursor = document.getElementById('graphHudCursor');
   const hudCurve = document.getElementById('graphHudCurve');
   const hudDeriv = document.getElementById('graphHudDeriv');
+  const kbdWrap = document.getElementById('graphKeyboard');
+  const kbdToggleBtn = document.getElementById('graphKbdToggleBtn');
+  const kbdCloseBtn = document.getElementById('graphKbdCloseBtn');
+  const kbdGrid = document.getElementById('graphKbdGrid');
+  const kbdTargetLabel = document.getElementById('graphKbdTargetLabel');
+  const KBD_VIS_KEY = 'angolator_graph_kbd_open_v1';
 
   const STORAGE_KEY = 'angolator_graph_v1';
   const PALETTE = ['#6ee7b7', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#34d399', '#38bdf8'];
@@ -70,6 +76,15 @@
   let dragging = false;
   let dragStart = null;
   let lastKeyPoints = [];
+  let activeFuncId = null;
+  let activeKbdTab = 'num';
+  const editorsById = new Map();
+
+  function pickUnusedColor() {
+    const used = new Set(funcs.map((f) => (f.color || '').toLowerCase()));
+    const free = PALETTE.find((c) => !used.has(c.toLowerCase()));
+    return free || PALETTE[funcs.length % PALETTE.length];
+  }
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -454,9 +469,12 @@
       }
     });
 
-    // Intersections between pairs
+    // Intersections between pairs (skip identical expressions)
     for (let a = 0; a < active.length; a++) {
       for (let b = a + 1; b < active.length; b++) {
+        const exprA = (active[a].f.expr || '').replace(/\s+/g, '').toLowerCase();
+        const exprB = (active[b].f.expr || '').replace(/\s+/g, '').toLowerCase();
+        if (exprA && exprA === exprB) continue;
         const fa = active[a].f._fn, fb = active[b].f._fn;
         const diff = (x, p) => fa(x, p) - fb(x, p);
         let prevX = xMin, prevD = diff(prevX, params);
@@ -477,14 +495,15 @@
       }
     }
 
-    lastKeyPoints = pts.slice(0, 28);
+    lastKeyPoints = pts.slice(0, 32);
     if (!lastKeyPoints.length) {
       keyPointsEl.innerHTML = '';
     } else {
-      keyPointsEl.innerHTML = lastKeyPoints
-        .slice(0, 6)
+      const shown = lastKeyPoints.slice(0, 8);
+      const rest = lastKeyPoints.length - shown.length;
+      keyPointsEl.innerHTML = shown
         .map((p) => `<span class="badge" style="border-color:${p.kind === 'inter' ? 'rgba(255,255,255,0.4)' : p.color}55; color:${p.kind === 'inter' ? '#fff' : p.color}">${p.label}</span>`)
-        .join('');
+        .join('') + (rest > 0 ? `<span class="badge" style="opacity:0.75">+${rest}</span>` : '');
     }
   }
 
@@ -548,28 +567,40 @@
     }
     ctx.stroke();
 
-    // Axis ticks & labels
-    ctx.fillStyle = th.label;
-    ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    const xLabelY = Math.min(Math.max(origin.y + 6, 6), cssH - 18);
+    // Axis ticks & crisp labels with subtle halo so curves don't obscure numbers
+    const labelBg = themeSel.value === 'light' ? 'rgba(255,255,255,0.82)' : themeSel.value === 'blueprint' ? 'rgba(8,29,56,0.78)' : 'rgba(6,13,31,0.78)';
+    function drawLabelPill(text, x, y, align, baseline) {
+      ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      const w = ctx.measureText(text).width + 6;
+      const rx = align === 'center' ? x - w / 2 : align === 'right' ? x - w + 3 : x - 3;
+      const ry = baseline === 'top' ? y - 1 : baseline === 'middle' ? y - 7 : y - 13;
+      ctx.fillStyle = labelBg;
+      ctx.fillRect(rx, ry, w, 14);
+      ctx.fillStyle = th.label;
+      ctx.fillText(text, x, y);
+    }
+
+    const xLabelY = Math.min(Math.max(origin.y + 7, 8), cssH - 18);
     for (let x = Math.floor(xMin / xStep) * xStep; x <= xMax; x += xStep) {
       if (Math.abs(x) < xStep * 0.01) continue;
       const px = worldToPx(x, 0).x;
-      if (px < 18 || px > cssW - 18) continue;
+      if (px < 20 || px > cssW - 20) continue;
       const txt = piAxisChk.checked ? formatPiLabel(x) : formatNum(x, 3);
-      ctx.fillText(txt, px, xLabelY);
+      drawLabelPill(txt, px, xLabelY, 'center', 'top');
     }
 
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    const yLabelX = Math.min(Math.max(origin.x - 7, 36), cssW - 8);
+    const yLabelX = Math.min(Math.max(origin.x - 8, 38), cssW - 8);
     for (let y = Math.floor(yMin / yStep) * yStep; y <= yMax; y += yStep) {
       if (Math.abs(y) < yStep * 0.01) continue;
       const py = worldToPx(0, y).y;
-      if (py < 14 || py > cssH - 14) continue;
-      ctx.fillText(formatNum(y, 3), yLabelX, py);
+      if (py < 16 || py > cssH - 16) continue;
+      drawLabelPill(formatNum(y, 3), yLabelX, py, 'right', 'middle');
+    }
+
+    if (origin.x > 16 && origin.x < cssW - 12 && origin.y > 12 && origin.y < cssH - 18) {
+      drawLabelPill('0', origin.x - 8, origin.y + 7, 'right', 'top');
     }
 
     // Curves
@@ -672,25 +703,97 @@
       ctx.restore();
     }
 
-    zoomBadge.textContent = Math.round((view.scale / 62) * 100) + '%';
+    const pct = Math.round((view.scale / 62) * 100) + '%';
+    zoomBadge.textContent = pct;
+    resetViewBtn.textContent = pct;
   }
 
   /* ==================== UI RENDERING ==================== */
+  function syncRowErrorUI(row, f) {
+    if (!row) return;
+    row.classList.toggle('has-error', !!f._error);
+    let errEl = row.querySelector('.graph-expr-error');
+    if (f._error) {
+      if (!errEl) { errEl = document.createElement('div'); errEl.className = 'graph-expr-error'; row.appendChild(errEl); }
+      errEl.textContent = '⚠ ' + f._error;
+    } else if (errEl) {
+      errEl.remove();
+    }
+  }
+
   function renderExprList() {
-    exprListEl.innerHTML = funcs.map((f, idx) => {
+    editorsById.clear();
+    exprListEl.innerHTML = '';
+    funcs.forEach((f, idx) => {
       const name = FN_NAMES[idx] || `f${idx + 1}`;
-      const errHtml = f._error ? `<div class="graph-expr-error">⚠ ${f._error}</div>` : '';
-      return `<div class="graph-expr-row ${f._error ? 'has-error' : ''}" data-id="${f.id}">
-        <div class="graph-expr-top">
-          <button type="button" class="graph-fn-dot ${f.visible ? '' : 'hidden'}" data-action="toggle" style="background:${f.color}" title="Mostra / nascondi">${f.visible ? '✓' : ''}</button>
-          <span class="graph-fn-label">${name}(x)=</span>
-          <input type="text" class="graph-expr-input" data-action="input" value="${f.expr.replace(/"/g, '&quot;')}" placeholder="es. sin(x), x^2-1" spellcheck="false" autocomplete="off" />
-          <input type="color" data-action="color" value="${f.color}" title="Cambia colore" style="width:22px;height:22px;border-radius:6px" />
-          <button type="button" class="graph-row-btn del" data-action="delete" title="Rimuovi curva">✕</button>
-        </div>
-        ${errHtml}
-      </div>`;
-    }).join('');
+      const row = document.createElement('div');
+      row.className = `graph-expr-row ${f._error ? 'has-error' : ''}`;
+      row.dataset.id = String(f.id);
+
+      const top = document.createElement('div');
+      top.className = 'graph-expr-top';
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = `graph-fn-dot ${f.visible ? '' : 'hidden'}`;
+      toggleBtn.dataset.action = 'toggle';
+      toggleBtn.style.background = f.color;
+      toggleBtn.title = 'Mostra / nascondi';
+      toggleBtn.textContent = f.visible ? '✓' : '';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'graph-fn-label';
+      lbl.textContent = `${name}(x)=`;
+
+      const slotHost = document.createElement('div');
+      slotHost.className = 'graph-expr-input';
+      slotHost.setAttribute('aria-label', `Espressione ${name}(x)`);
+
+      const colorEl = document.createElement('input');
+      colorEl.type = 'color';
+      colorEl.dataset.action = 'color';
+      colorEl.value = f.color;
+      colorEl.title = 'Cambia colore';
+      colorEl.style.cssText = 'width:22px;height:22px;border-radius:6px';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'graph-row-btn del';
+      delBtn.dataset.action = 'delete';
+      delBtn.title = 'Rimuovi curva';
+      delBtn.textContent = '✕';
+
+      top.append(toggleBtn, lbl, slotHost, colorEl, delBtn);
+      row.appendChild(top);
+      exprListEl.appendChild(row);
+
+      if (f._error) syncRowErrorUI(row, f);
+
+      const ed = window.AngolatorSlots.createSlotEditor(slotHost, {
+        placeholder: 'es. sin(x)',
+        enableKeyboard: true,
+        slashCreatesFraction: true,
+        onChange: (expr) => {
+          f.expr = expr;
+          compileAll();
+          syncRowErrorUI(row, f);
+          saveState();
+          draw();
+        },
+        onEnter: () => addBtn.click()
+      });
+      ed.setExpression(f.expr || '', true);
+      editorsById.set(f.id, ed);
+
+      slotHost.addEventListener('focus', () => {
+        activeFuncId = f.id;
+        updateKbdTargetLabel();
+      });
+      slotHost.addEventListener('pointerdown', () => {
+        activeFuncId = f.id;
+        updateKbdTargetLabel();
+      });
+    });
   }
 
   function renderParams(usedSet) {
@@ -808,11 +911,14 @@
   });
 
   addBtn.addEventListener('click', () => {
-    const color = PALETTE[(nextId - 1) % PALETTE.length];
-    funcs.push({ id: nextId++, expr: '', color, visible: true });
+    const color = pickUnusedColor();
+    const nf = { id: nextId++, expr: '', color, visible: true };
+    funcs.push(nf);
+    activeFuncId = nf.id;
     compileAll();
     saveState();
     renderExprList();
+    updateKbdTargetLabel();
     const inputs = exprListEl.querySelectorAll('.graph-expr-input');
     inputs[inputs.length - 1]?.focus();
   });
@@ -821,16 +927,31 @@
     const chip = e.target.closest('.preset-chip');
     if (!chip) return;
     const expr = chip.dataset.expr;
+    const norm = (s) => (s || '').replace(/\s+/g, '').toLowerCase();
+    const existing = funcs.find((f) => norm(f.expr) === norm(expr));
+    if (existing) {
+      existing.visible = true;
+      activeFuncId = existing.id;
+      updateKbdTargetLabel();
+      renderExprList();
+      draw();
+      if (typeof showToast === 'function') showToast(`Curva già presente: ${expr}`);
+      return;
+    }
     const empty = funcs.find((f) => !f.expr.trim());
     if (empty) {
       empty.expr = expr;
       empty.visible = true;
+      activeFuncId = empty.id;
     } else {
-      funcs.push({ id: nextId++, expr, color: PALETTE[(nextId - 1) % PALETTE.length], visible: true });
+      const nf = { id: nextId++, expr, color: pickUnusedColor(), visible: true };
+      funcs.push(nf);
+      activeFuncId = nf.id;
     }
     compileAll();
     saveState();
     renderExprList();
+    updateKbdTargetLabel();
     draw();
     if (typeof showToast === 'function') showToast(`Aggiunto: ${expr}`);
   });
@@ -1031,6 +1152,8 @@
   });
 
   canvas.addEventListener('wheel', (e) => {
+    // Do NOT hijack normal page scroll! Zoom only with Ctrl/Cmd/Alt or when in fullscreen.
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !isFS()) return;
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
     setZoom(e.deltaY < 0 ? 1.14 : 1 / 1.14, e.clientX - r.left, e.clientY - r.top);
@@ -1060,11 +1183,125 @@
     }).observe(canvas.parentElement);
   }
 
+  /* ==================== COLLAPSIBLE MATH KEYBOARD (COMPACT & FUNCTIONAL) ==================== */
+  const KBD_TABS = {
+    num: [
+      { l: '7', ins: '7' }, { l: '8', ins: '8' }, { l: '9', ins: '9' }, { l: '÷', ins: '/', cls: 'op' },
+      { l: '<span class="gkey-frac-icon"><span>□</span><span></span><span>□</span></span>', act: 'frac', cls: 'fn', title: 'Frazione a/b' },
+      { l: 'x<sup>□</sup>', act: 'pow', cls: 'fn', title: 'Potenza con esponente' },
+      { l: '⌫', act: 'back', cls: 'danger', title: 'Cancella' },
+
+      { l: '4', ins: '4' }, { l: '5', ins: '5' }, { l: '6', ins: '6' }, { l: '×', ins: '*', cls: 'op' },
+      { l: '√', ins: 'sqrt()', move: -1, cls: 'fn', title: 'Radice quadrata' },
+      { l: 'x²', act: 'sq', cls: 'fn', title: 'Al quadrato' },
+      { l: '←', act: 'left', cls: 'action', title: 'Cursore sinistra' },
+
+      { l: '1', ins: '1' }, { l: '2', ins: '2' }, { l: '3', ins: '3' }, { l: '−', ins: '-', cls: 'op' },
+      { l: '(', ins: '(', cls: 'action' }, { l: ')', ins: ')', cls: 'action' },
+      { l: '→', act: 'right', cls: 'action', title: 'Cursore destra' },
+
+      { l: '0', ins: '0' }, { l: '.', ins: '.' }, { l: 'x', ins: 'x', cls: 'var' }, { l: '+', ins: '+', cls: 'op' },
+      { l: 'π', ins: 'π', cls: 'var' }, { l: 'e', ins: 'e', cls: 'var' },
+      { l: '↵', act: 'new', cls: 'enter', title: 'Nuova funzione' }
+    ],
+    fn: [
+      { l: 'sin', ins: 'sin()', move: -1, cls: 'fn' }, { l: 'cos', ins: 'cos()', move: -1, cls: 'fn' },
+      { l: 'tan', ins: 'tan()', move: -1, cls: 'fn' }, { l: 'ln', ins: 'ln()', move: -1, cls: 'fn' },
+      { l: 'log', ins: 'log()', move: -1, cls: 'fn' }, { l: 'eˣ', ins: 'exp()', move: -1, cls: 'fn' },
+
+      { l: 'asin', ins: 'asin()', move: -1, cls: 'fn' }, { l: 'acos', ins: 'acos()', move: -1, cls: 'fn' },
+      { l: 'atan', ins: 'atan()', move: -1, cls: 'fn' }, { l: '|x|', ins: 'abs()', move: -1, cls: 'fn' },
+      { l: '∛', ins: 'cbrt()', move: -1, cls: 'fn' }, { l: 'n!', ins: '!', cls: 'fn' },
+
+      { l: 'a', ins: 'a', cls: 'var' }, { l: 'b', ins: 'b', cls: 'var' },
+      { l: 'c', ins: 'c', cls: 'var' }, { l: 'k', ins: 'k', cls: 'var' },
+      { l: 'C', act: 'clear', cls: 'danger', title: 'Svuota' }, { l: '⌫', act: 'back', cls: 'danger', title: 'Cancella' }
+    ]
+  };
+
+  function getActiveEditor() {
+    let ed = activeFuncId ? editorsById.get(activeFuncId) : null;
+    if (!ed && funcs.length) {
+      activeFuncId = funcs[0].id;
+      ed = editorsById.get(activeFuncId);
+    }
+    return ed || null;
+  }
+
+  function updateKbdTargetLabel() {
+    if (!kbdTargetLabel) return;
+    const idx = funcs.findIndex((f) => f.id === activeFuncId);
+    const name = FN_NAMES[idx >= 0 ? idx : 0] || 'f';
+    kbdTargetLabel.textContent = `${name}(x)`;
+  }
+
+  function renderKbdGrid() {
+    if (!kbdGrid) return;
+    const keys = KBD_TABS[activeKbdTab] || KBD_TABS.num;
+    kbdGrid.classList.toggle('is-fn-tab', activeKbdTab === 'fn');
+    kbdGrid.innerHTML = keys.map((k, i) => `<button type="button" class="gkey ${k.cls || ''}" data-ki="${i}"${k.title ? ` title="${k.title}"` : ''}>${k.l}</button>`).join('');
+  }
+
+  function setKbdOpen(open) {
+    if (!kbdWrap || !kbdToggleBtn) return;
+    kbdWrap.classList.toggle('is-hidden', !open);
+    kbdToggleBtn.classList.toggle('active', open);
+    try { localStorage.setItem(KBD_VIS_KEY, open ? '1' : '0'); } catch (e) {}
+    if (open) {
+      updateKbdTargetLabel();
+      renderKbdGrid();
+    }
+  }
+
+  if (kbdToggleBtn && kbdWrap) {
+    let initialOpen = false;
+    try { initialOpen = localStorage.getItem(KBD_VIS_KEY) === '1'; } catch (e) {}
+    kbdToggleBtn.addEventListener('click', () => setKbdOpen(kbdWrap.classList.contains('is-hidden')));
+    kbdCloseBtn?.addEventListener('click', () => setKbdOpen(false));
+
+    kbdWrap.querySelectorAll('.graph-kbd-tab').forEach((tab) => {
+      tab.addEventListener('pointerdown', (e) => e.preventDefault());
+      tab.addEventListener('click', () => {
+        activeKbdTab = tab.dataset.tab;
+        kbdWrap.querySelectorAll('.graph-kbd-tab').forEach((t) => t.classList.toggle('active', t === tab));
+        renderKbdGrid();
+      });
+    });
+
+    kbdGrid.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.gkey');
+      if (btn) e.preventDefault();
+    });
+
+    kbdGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.gkey');
+      if (!btn) return;
+      const key = (KBD_TABS[activeKbdTab] || KBD_TABS.num)[Number(btn.dataset.ki)];
+      const ed = getActiveEditor();
+      if (!key || !ed) return;
+
+      ed.focus();
+      if (key.act === 'frac') ed.insertFraction();
+      else if (key.act === 'pow') ed.insertPower();
+      else if (key.act === 'sq') ed.insertPower('2');
+      else if (key.act === 'back') ed.backspace();
+      else if (key.act === 'clear') ed.clear();
+      else if (key.act === 'left') ed.moveLeft();
+      else if (key.act === 'right') ed.moveRight();
+      else if (key.act === 'new') addBtn.click();
+      else if (key.ins !== undefined) ed.insertText(key.ins, key.move || 0);
+    });
+
+    setKbdOpen(initialOpen);
+  }
+
   // Expose helper for nav / calculator visibility toggle resize
   window.angolatorRefreshGraphs = fitCanvas;
 
   renderPresets();
   compileAll();
   renderExprList();
+  activeFuncId = funcs[0]?.id ?? null;
+  updateKbdTargetLabel();
   fitCanvas();
 })();
